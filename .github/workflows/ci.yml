@@ -19,7 +19,7 @@ jobs:
 
       - name: Validate Python syntax
         run: |
-          python -m py_compile UI_Sign_project/app.py UI_Sign_project/ml_engine.py UI_Sign_project/pytorch_engine.py UI_Sign_project/hastanet_engine.py UI_Sign_project/academic_engine.py UI_Sign_project/agentic_graph.py UI_Sign_project/nlu_engine.py UI_Sign_project/mlops_engine.py UI_Sign_project/cyber_engine.py UI_Sign_project/n8n_bridge.py
+          python -m py_compile UI_Sign_project/app.py UI_Sign_project/ml_engine.py UI_Sign_project/pytorch_engine.py UI_Sign_project/hastanet_engine.py UI_Sign_project/academic_engine.py UI_Sign_project/placement_engine.py UI_Sign_project/agentic_graph.py UI_Sign_project/nlu_engine.py UI_Sign_project/mlops_engine.py UI_Sign_project/cyber_engine.py UI_Sign_project/n8n_bridge.py
 
       - name: Validate JavaScript syntax
         run: |

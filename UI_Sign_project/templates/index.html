@@ -58,13 +58,14 @@
     <nav class="main-nav" aria-label="Workspace Sections">
       <button class="nav-btn active" data-section="studio">1. Vision &amp; Hand-First</button>
       <button class="nav-btn" data-section="hastanet">2. HastaNet Campus Desk</button>
-      <button class="nav-btn" data-section="academic">3. Turnitin &amp; AI Remover</button>
-      <button class="nav-btn" data-section="nlu">4. NLP &amp; NLU Engine</button>
-      <button class="nav-btn" data-section="agentic">5. Agentic &amp; GenAI</button>
-      <button class="nav-btn" data-section="mlops">6. MLOps &amp; Drift</button>
-      <button class="nav-btn" data-section="cyber">7. Cybersecurity Lab</button>
-      <button class="nav-btn" data-section="n8n">8. n8n Automation</button>
-      <button class="nav-btn" data-section="analytics">9. XAI &amp; Training Lab</button>
+      <button class="nav-btn" data-section="placement">3. CU Placement &amp; ATS</button>
+      <button class="nav-btn" data-section="academic">4. Turnitin &amp; AI Remover</button>
+      <button class="nav-btn" data-section="nlu">5. NLP &amp; NLU Engine</button>
+      <button class="nav-btn" data-section="agentic">6. Agentic &amp; GenAI</button>
+      <button class="nav-btn" data-section="mlops">7. MLOps &amp; Drift</button>
+      <button class="nav-btn" data-section="cyber">8. Cybersecurity Lab</button>
+      <button class="nav-btn" data-section="n8n">9. n8n Automation</button>
+      <button class="nav-btn" data-section="analytics">10. XAI &amp; Training Lab</button>
     </nav>
 
     <!-- SECTION 1: VISION & DUAL-FRAMEWORK ENSEMBLE -->
@@ -366,7 +367,88 @@
       </div>
     </section>
 
-    <!-- SECTION 3: TURNITIN PLAGIARISM & AI PAPER CLEANER -->
+    <!-- SECTION 3: CU MOHALI PLACEMENT & INCLUSIVE CAREER CELL -->
+    <section class="main-section" id="section-placement">
+      <div class="grid">
+        <div class="card glass">
+          <div class="analytics-header">
+            <div>
+              <h2>CU Mohali Student ATS &amp; Eligibility Matcher</h2>
+              <p class="hint">Match student resumes (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>) against campus drive JDs</p>
+            </div>
+            <label class="btn primary" for="place-resume-file">Upload Resume</label>
+            <input type="file" id="place-resume-file" accept=".txt,.md,.pdf,.docx" hidden />
+          </div>
+
+          <div class="agent-controls-grid" style="margin-top: 10px;">
+            <div>
+              <label class="hint" for="place-drive-select">CU Campus Drive Preset</label>
+              <select id="place-drive-select" class="select-input"></select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label class="hint" for="place-cgpa">CGPA</label>
+                <input type="number" id="place-cgpa" class="text-input" value="8.2" step="0.1" min="0" max="10" />
+              </div>
+              <div>
+                <label class="hint" for="place-backlogs">Backlogs</label>
+                <input type="number" id="place-backlogs" class="text-input" value="0" min="0" max="10" />
+              </div>
+            </div>
+          </div>
+
+          <textarea id="place-resume-text" class="paper-textarea" style="min-height: 115px;" placeholder="Paste student resume summary, projects, and technical skills..."></textarea>
+          <textarea id="place-jd-text" class="paper-textarea" style="min-height: 85px;" placeholder="Job description (auto-filled from CU drive preset)..."></textarea>
+
+          <div class="controls-row">
+            <button id="btn-place-analyze" class="btn primary">Analyze ATS &amp; Eligibility</button>
+            <button id="btn-place-sample" class="btn">Load Sample CU Resume</button>
+          </div>
+
+          <div class="telemetry-grid" id="place-kpis" style="margin-top: 12px;">
+            <div class="tele-chip"><span>ATS Match</span><strong id="place-ats">—</strong></div>
+            <div class="tele-chip"><span>TF-IDF Fit</span><strong id="place-tfidf">—</strong></div>
+            <div class="tele-chip"><span>CU Eligibility</span><strong id="place-elig">—</strong></div>
+            <div class="tele-chip"><span>Matched Skills</span><strong id="place-skill-cnt">—</strong></div>
+          </div>
+          <div class="train-status" id="place-suggestions">Run ATS analysis to see missing skills and STAR resume bullet rewrites.</div>
+          <div class="suggestions-row" id="place-skill-chips"></div>
+        </div>
+
+        <div class="card glass">
+          <h2>Inclusive Mock Interview &amp; DCPD Staff Shortlister</h2>
+          <div class="controls-row" style="margin-top: 4px;">
+            <select id="place-mock-q" class="select-input" style="flex:1;"></select>
+            <button id="btn-place-use-sign" class="btn">Use Sign Tokens</button>
+          </div>
+          <textarea id="place-mock-ans" class="paper-textarea" style="min-height: 85px;" placeholder="Answer using text or sync from Sign Language tokens..."></textarea>
+          <div class="controls-row">
+            <button id="btn-place-eval-mock" class="btn accent">Score Mock Answer</button>
+            <button id="btn-place-speak-q" class="btn">Speak Question</button>
+          </div>
+          <div class="train-status" id="place-mock-result">Select a placement interview question and test your answer.</div>
+
+          <div class="add-sample-box">
+            <div class="analytics-header">
+              <h3>DCPD Staff Batch Shortlister + Trilingual Desk</h3>
+              <div class="controls-row" style="margin-top:0;">
+                <button id="btn-place-shortlist" class="btn violet">Run Staff Shortlist</button>
+                <button id="btn-place-n8n" class="btn">Alert via n8n</button>
+              </div>
+            </div>
+            <div class="table-scroll" style="margin-top: 8px;">
+              <table class="metrics-table" id="place-shortlist-table">
+                <thead><tr><th>UID</th><th>Student</th><th>CGPA</th><th>ATS</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="campus-cards-grid" id="place-desk-cards" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: TURNITIN PLAGIARISM & AI PAPER CLEANER -->
     <section class="main-section" id="section-academic">
       <div class="grid">
         <div class="card glass">

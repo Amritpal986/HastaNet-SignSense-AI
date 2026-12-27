@@ -10,6 +10,7 @@ navBtns.forEach((btn) => {
     document.getElementById(`section-${target}`).classList.add("active");
 
     if (target === "hastanet") loadHastaNetConfig();
+    if (target === "placement") loadPlacementConfig();
     if (target === "academic") loadAcademicReferences();
     if (target === "nlu") runNluAnalysis(words.length ? words : nluInput.value || "hello how are you");
     if (target === "agentic") loadAgentConfig();
@@ -1540,6 +1541,150 @@ document.getElementById("btn-download-cleaned")?.addEventListener("click", () =>
   a.click();
 });
 
+// =========================================================================
+// CHANDIGARH UNIVERSITY MOHALI PLACEMENT & INCLUSIVE CAREER CELL
+// =========================================================================
+let placementDrives = [];
+let placementQuestions = [];
+let latestShortlistData = null;
+
+async function loadPlacementConfig() {
+  const data = await (await fetch("/placement/config")).json();
+  placementDrives = data.drives || [];
+  placementQuestions = data.mock_questions || [];
+
+  const driveSel = document.getElementById("place-drive-select");
+  if (driveSel && placementDrives.length) {
+    driveSel.innerHTML = placementDrives
+      .map((d) => `<option value="${d.id}">${d.company} (${d.package_lpa} · Min ${d.min_cgpa})</option>`)
+      .join("");
+    document.getElementById("place-jd-text").value = placementDrives[0].jd;
+  }
+
+  const qSel = document.getElementById("place-mock-q");
+  if (qSel && placementQuestions.length) {
+    qSel.innerHTML = placementQuestions
+      .map((q) => `<option value="${q.id}">[${q.category}] ${q.question}</option>`)
+      .join("");
+  }
+
+  const deskEl = document.getElementById("place-desk-cards");
+  if (deskEl) {
+    deskEl.innerHTML = (data.placement_cards || [])
+      .map((c) => `<button type="button" class="campus-card-btn place-desk-btn" data-en="${c.en}" data-hi="${c.hi}" data-pa="${c.pa}"><span class="cc-icon">${c.icon}</span><strong>${c.en}</strong><span>${c.hi} · ${c.pa}</span></button>`)
+      .join("");
+    deskEl.querySelectorAll(".place-desk-btn").forEach((btn) => {
+      btn.addEventListener("click", () => speakTextLang(btn.dataset.en, "en-IN"));
+    });
+  }
+}
+
+document.getElementById("place-drive-select")?.addEventListener("change", (e) => {
+  const found = placementDrives.find((d) => d.id === e.target.value);
+  if (found) document.getElementById("place-jd-text").value = found.jd;
+});
+
+document.getElementById("btn-place-sample")?.addEventListener("click", () => {
+  document.getElementById("place-resume-text").value =
+    "B.E. CSE student at Chandigarh University, Mohali (CGPA 8.4). Built HastaNet SignSense AI using Python, TensorFlow MobileNetV2, PyTorch SignTinyResCNN, scikit-learn Random Forest, MediaPipe, Flask REST API, LangGraph, LangChain, Docker, Git, and SQL. Achieved 99.9% test accuracy and <170ms inference latency.";
+});
+
+function renderPlacementResult(res) {
+  if (res.error) return alert(res.error);
+  document.getElementById("place-ats").textContent = `${res.ats_score}%`;
+  document.getElementById("place-tfidf").textContent = `${res.tfidf_similarity_pct}%`;
+  const eligEl = document.getElementById("place-elig");
+  eligEl.textContent = res.eligible ? "Eligible ✓" : "Check Criteria";
+  eligEl.className = res.eligible ? "ok-text" : "warn-text";
+  document.getElementById("place-skill-cnt").textContent = `${res.matched_skills.length}/${res.matched_skills.length + res.missing_skills.length}`;
+  document.getElementById("place-suggestions").textContent = [...res.suggestions, ...res.star_bullets.slice(0, 1)].join(" · ");
+  document.getElementById("place-skill-chips").innerHTML =
+    res.matched_skills.map((s) => `<span class="pill">✓ ${s}</span>`).join("") +
+    res.missing_skills.map((s) => `<span class="suggest-chip">+ Gap: ${s}</span>`).join("");
+}
+
+document.getElementById("btn-place-analyze")?.addEventListener("click", async () => {
+  const drive = placementDrives.find((d) => d.id === document.getElementById("place-drive-select").value);
+  const res = await (await fetch("/placement/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      resume_text: document.getElementById("place-resume-text").value,
+      jd_text: document.getElementById("place-jd-text").value,
+      cgpa: Number(document.getElementById("place-cgpa").value || 7.5),
+      backlogs: Number(document.getElementById("place-backlogs").value || 0),
+      min_cgpa: drive ? drive.min_cgpa : 6.5,
+    }),
+  })).json();
+  renderPlacementResult(res);
+});
+
+document.getElementById("place-resume-file")?.addEventListener("change", async (e) => {
+  if (!e.target.files.length) return;
+  const drive = placementDrives.find((d) => d.id === document.getElementById("place-drive-select").value);
+  const form = new FormData();
+  form.append("file", e.target.files[0]);
+  form.append("jd_text", document.getElementById("place-jd-text").value);
+  form.append("cgpa", document.getElementById("place-cgpa").value);
+  form.append("backlogs", document.getElementById("place-backlogs").value);
+  form.append("min_cgpa", String(drive ? drive.min_cgpa : 6.5));
+  renderPlacementResult(await (await fetch("/placement/analyze", { method: "POST", body: form })).json());
+  e.target.value = "";
+});
+
+document.getElementById("btn-place-use-sign")?.addEventListener("click", () => {
+  document.getElementById("place-mock-ans").value = words.length ? words.join(" ") : (polishedText || "Hello I built HastaNet AI project at Chandigarh University using Python and MediaPipe.");
+});
+
+document.getElementById("btn-place-speak-q")?.addEventListener("click", () => {
+  const q = placementQuestions.find((item) => item.id === document.getElementById("place-mock-q").value);
+  if (q) speakTextLang(q.question, "en-IN");
+});
+
+document.getElementById("btn-place-eval-mock")?.addEventListener("click", async () => {
+  const res = await (await fetch("/placement/interview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      question_id: document.getElementById("place-mock-q").value,
+      answer_text: document.getElementById("place-mock-ans").value,
+    }),
+  })).json();
+  if (res.error) return (document.getElementById("place-mock-result").textContent = res.error);
+  document.getElementById("place-mock-result").textContent = `Score: ${res.score}% (${res.verdict}) · Matched: [${res.matched_keywords.join(", ")}] · Tip: ${res.tip}`;
+});
+
+document.getElementById("btn-place-shortlist")?.addEventListener("click", async () => {
+  const drive = placementDrives.find((d) => d.id === document.getElementById("place-drive-select").value);
+  const jd = document.getElementById("place-jd-text").value || (drive ? drive.jd : "");
+  const sampleBatch = [
+    { uid: "22BCS1042", name: "Amritpal Kaur", cgpa: 8.6, backlogs: 0, resume: document.getElementById("place-resume-text").value || "Python TensorFlow PyTorch scikit-learn Flask LangChain LangGraph Docker Git SQL NLP" },
+    { uid: "22BCS1108", name: "Rohan Sharma", cgpa: 7.8, backlogs: 0, resume: "Python Java SQL Git REST API Docker cloud Linux HTML CSS JavaScript" },
+    { uid: "22BCS1195", name: "Simranjeet Singh", cgpa: 6.9, backlogs: 1, resume: "Excel Power BI SQL Python Pandas communication" },
+  ];
+  const res = await (await fetch("/placement/shortlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ candidates: sampleBatch, jd_text: jd, min_cgpa: drive ? drive.min_cgpa : 6.5 }),
+  })).json();
+  latestShortlistData = res;
+  document.querySelector("#place-shortlist-table tbody").innerHTML = (res.candidates || [])
+    .map((c) => `<tr><td><code>${c.uid}</code></td><td>${c.name}</td><td>${c.cgpa}</td><td>${c.ats_score}%</td><td class="${c.status === "Shortlisted" ? "ok-text" : "warn-text"}">${c.status}</td></tr>`)
+    .join("");
+});
+
+document.getElementById("btn-place-n8n")?.addEventListener("click", async () => {
+  const summary = latestShortlistData
+    ? `CU Mohali Placement Shortlist: ${latestShortlistData.shortlisted_count}/${latestShortlistData.total_evaluated} candidates shortlisted.`
+    : "CU Mohali Placement Drive Alert dispatched.";
+  await fetch("/n8n/trigger", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ polished_text: summary, intent: "Placement Shortlist", confidence: 0.99, tokens: ["placement", "cu_mohali"] }),
+  });
+  document.getElementById("place-mock-result").textContent = `${summary} Sent to n8n automation!`;
+});
+
 async function autoInitializeApp() {
   await checkHealth();
   await loadSamples();
@@ -1548,6 +1693,7 @@ async function autoInitializeApp() {
   refreshNlpAssist();
   initMediaPipeHands();
   loadHastaNetConfig();
+  loadPlacementConfig();
   loadAcademicReferences();
 
   // Immediately run an initial prediction & pre-populate AI tabs automatically

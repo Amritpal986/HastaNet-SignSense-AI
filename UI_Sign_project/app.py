@@ -14,6 +14,7 @@ from ml_engine import SignLanguageEngine, VALID_IMAGE_EXTS
 from mlops_engine import MLOpsEngine
 from n8n_bridge import N8NBridge
 from nlu_engine import NLUEngine
+from placement_engine import PlacementEngine
 from pytorch_engine import PyTorchSignEngine
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ pytorch_engine = PyTorchSignEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 hastanet_engine = HastaNetEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 nlu_engine = NLUEngine()
 academic_engine = AcademicIntegrityEngine()
+placement_engine = PlacementEngine()
 mlops_engine = MLOpsEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 cyber_engine = CyberSecurityEngine(base_dir=BASE_DIR)
 n8n_bridge = N8NBridge(workflow_path=WORKFLOW_PATH)
@@ -509,6 +511,70 @@ def academic_references():
             text=str(payload.get("text") or ""),
         )
         return jsonify(ref)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/placement/config")
+def placement_config():
+    return jsonify(placement_engine.get_config())
+
+
+@app.route("/placement/analyze", methods=["POST"])
+def placement_analyze():
+    try:
+        if "file" in request.files:
+            fs = request.files["file"]
+            resume_text = extract_document_text(fs.filename, fs.read())
+            jd_text = str(request.form.get("jd_text") or "")
+            cgpa = float(request.form.get("cgpa", 7.5))
+            backlogs = int(request.form.get("backlogs", 0))
+            min_cgpa = float(request.form.get("min_cgpa", 6.5))
+        else:
+            payload = request.get_json(silent=True) or {}
+            resume_text = str(payload.get("resume_text") or "")
+            jd_text = str(payload.get("jd_text") or "")
+            cgpa = float(payload.get("cgpa", 7.5))
+            backlogs = int(payload.get("backlogs", 0))
+            min_cgpa = float(payload.get("min_cgpa", 6.5))
+        return jsonify(
+            placement_engine.analyze_resume(
+                resume_text=resume_text,
+                jd_text=jd_text,
+                cgpa=cgpa,
+                backlogs=backlogs,
+                min_cgpa=min_cgpa,
+            )
+        )
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/placement/interview", methods=["POST"])
+def placement_interview():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(
+            placement_engine.evaluate_mock_answer(
+                question_id=str(payload.get("question_id") or "intro_sign"),
+                answer_text=str(payload.get("answer_text") or ""),
+            )
+        )
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/placement/shortlist", methods=["POST"])
+def placement_shortlist():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(
+            placement_engine.batch_shortlist(
+                candidates=payload.get("candidates") or [],
+                jd_text=str(payload.get("jd_text") or ""),
+                min_cgpa=float(payload.get("min_cgpa", 6.5)),
+            )
+        )
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
 

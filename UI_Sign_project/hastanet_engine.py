@@ -391,3 +391,4 @@ class HastaNetEngine:
             "feedback_count": len(self.feedback_log),
             "recent_feedback": self.feedback_log[:10],
         }
+

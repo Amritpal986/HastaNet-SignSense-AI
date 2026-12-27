@@ -21,6 +21,16 @@
   ],
   "experiments": [
     {
+      "run_id": "exp_1798378458",
+      "timestamp": "2026-12-27T13:34:18.855549+00:00",
+      "framework": "TensorFlow MobileNetV2",
+      "epochs": 12,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "duration_ms": 1828.9
+    },
+    {
       "run_id": "exp_1797937229",
       "timestamp": "2026-12-22T11:00:29.330132+00:00",
       "framework": "TensorFlow MobileNetV2",
