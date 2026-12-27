@@ -1,0 +1,89 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence}
+
+\author{\IEEEauthorblockN{Amritpal Kaur Dhillon}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Chandigarh University, Gharuan, Mohali, Punjab, India}\\
+amritpal@cumail.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Campus service counters such as admissions, libraries, and placement cells frequently encounter communication delays when desk staff are unfamiliar with sign language. Full-frame vision classifiers also suffer when facial regions and background clutter distract convolutional filters from the signer's hand. This paper presents HastaNet (SignSense AI), a web-based assistive platform designed for inclusive communication at Chandigarh University, Mohali. The system combines hand-first 21-keypoint MediaPipe landmark localization with a tri-model ensemble consisting of TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight PyTorch residual network SignTinyResCNN (154,909 parameters), and a scikit-learn Random Forest classifier. To ensure transparent and reliable deployment, HastaNet integrates Grad-CAM spatial attention, 2D PCA latent-space neighbor retrieval, a stateful LangGraph and LangChain agentic layer, trilingual English/Hindi/Punjabi campus workflows, MLOps drift monitoring, and adversarial security checks including FGSM stress-testing and prompt-injection filtering. On our 5-class campus prototype dataset (133 training images across are, hello, how, world, and you), the platform achieves 100.0\% batch evaluation accuracy and 96.7\%--100.0\% tri-model consensus on held-out test samples while running live in browser-accessible Flask and Gunicorn services.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sign Language Recognition, Hand Localization, MobileNetV2, PyTorch, Random Forest, Explainable AI, Grad-CAM, LangGraph, Assistive Technology
+\end{IEEEkeywords}
+
+\section{Introduction}
+Everyday university interactions at admissions desks, central libraries, medical dispensaries, and placement offices depend on rapid two-way dialogue. When deaf or hard-of-hearing students visit campus desks without an immediate interpreter, routine requests become slow and stressful. Rather than replacing human sign language interpreters, lightweight browser AI can bridge initial desk queries and empower independent student access.
+
+Early prototypes trained directly on webcam crops revealed a common computer-vision pitfall: full-frame convolutional classifiers can attend to the speaker's face or clothing instead of the active hand gesture. HastaNet addresses this directly by pairing browser-side MediaPipe hand tracking~\cite{zhang2020mediapipe} with a dynamic hand-locked Region of Interest (ROI), plus touch-draggable ROI placement and an interactive Touch Sign Pad fallback.
+
+Our core contributions are:
+\begin{enumerate}
+    \item A \textbf{hand-first, tri-model recognition pipeline} combining TensorFlow MobileNetV2~\cite{sandler2018mobilenetv2,abadi2016tensorflow}, PyTorch SignTinyResCNN~\cite{paszke2019pytorch}, and scikit-learn Random Forest~\cite{breiman2001random,pedregosa2011scikit} classifiers with 4$\times$ Test-Time Augmentation (TTA) and temporal smoothing.
+    \item \textbf{Multi-modal Explainable AI (XAI)} uniting Grad-CAM~\cite{selvaraju2017gradcam} heatmaps, Shannon-entropy uncertainty gates, and 2D PCA cosine nearest-neighbor visualization.
+    \item \textbf{Four inclusive campus screens} (Sign-to-Text in English/Hindi/Punjabi, Tap-to-Talk cards, Staff Reply with visual sign playback, and Learn Signs) plus a consent-based ``Wrong Sign?'' retraining loop and a Placement ATS \& Mock Interview module.
+    \item \textbf{Production MLOps, Cybersecurity, and Agentic Automation} via LangGraph, LangChain, n8n webhooks, SHA-256 supply-chain verification, prompt firewalls, and FGSM~\cite{goodfellow2015explaining} robustness testing.
+\end{enumerate}
+
+\section{Related Work}
+Convolutional neural networks such as MobileNetV2~\cite{sandler2018mobilenetv2} provide favorable accuracy-to-latency ratios through inverted residuals and depthwise separable convolutions. Skeleton-based pipelines such as MediaPipe Hands~\cite{zhang2020mediapipe} extract 21 3D landmarks per frame, enabling compact classical models like Random Forests~\cite{breiman2001random} to separate static hand postures cleanly. Explainability techniques including Grad-CAM~\cite{selvaraju2017gradcam} visualize spatial saliency in final convolutional layers, while Goodfellow et al.~\cite{goodfellow2015explaining} introduced the Fast Gradient Sign Method (FGSM) to evaluate neural resilience against bounded perturbations. HastaNet unifies these strands inside a single operational university help-desk web platform.
+
+\section{System Architecture and Methodology}
+
+\subsection{Hand-First Detection and Tri-Model Vision}
+During live webcam inference, browser MediaPipe Hands locates 21 landmarks, computes the hand centroid, and snaps the $224\times224$ ROI onto the hand so facial features do not dominate predictions. The cropped RGB tensor is evaluated across three complementary models:
+\begin{itemize}
+    \item \textbf{TensorFlow MobileNetV2}: Transfer-learned backbone frozen up to \texttt{out\_relu} ($7\times7\times1280$), followed by Global Average Pooling, a 64-unit ReLU dense layer, and softmax output (2,340,293 total parameters; 82,309 trainable).
+    \item \textbf{PyTorch SignTinyResCNN}: A compact residual CNN operating on $64\times64$ RGB inputs with two residual blocks, BatchNorm, adaptive average pooling, and dropout (154,909 parameters).
+    \item \textbf{scikit-learn Random Forest}: Trained both on 144-D spatial RGB/edge-histogram image descriptors (120 trees) and normalized 63-D MediaPipe landmark vectors (100 trees).
+\end{itemize}
+
+\subsection{Explainability, Uncertainty, and Agentic NLU}
+For any predicted class $c$, Grad-CAM computes channel weights $\alpha_k^c = \frac{1}{Z}\sum_i\sum_j \frac{\partial y^c}{\partial A_{ij}^k}$ over the \texttt{out\_relu} activation map $A^k$. Normalized Shannon entropy quantifies uncertainty, while 1,280-D bottleneck embeddings are projected into 2D via PCA for nearest-neighbor inspection. Stabilized sign tokens pass to a LangGraph \texttt{StateGraph} that routes uncertain outputs to a Disambiguation Agent and verified sequences to a LangChain semantic agent for tone adaptation, trilingual translation, and optional n8n webhook dispatch.
+
+\subsection{MLOps, Cybersecurity, and Academic Integrity}
+An MLOps tracker logs $p_{50}$/$p_{95}$ inference latencies and monitors RGB statistical z-score drift against the training baseline. A security layer enforces SHA-256 artifact checks, scans text prompts for injection/XSS/SQLi payloads, and exposes interactive PyTorch FGSM stress-testing. Additionally, an Academic Integrity module computes Turnitin-style TF-IDF/n-gram similarity and AI-style burstiness metrics alongside an academic paraphraser.
+
+\section{Experimental Results}
+Table~\ref{tab:models} summarizes the deployed vision models evaluated on our 133-image prototype dataset (24 \textit{are}, 20 \textit{hello}, 26 \textit{how}, 37 \textit{world}, 26 \textit{you}) and held-out test inputs.
+
+\begin{table}[htbp]
+\caption{Model Specifications and Observed Verification Results}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Model} & \textbf{Input} & \textbf{Params} & \textbf{Sample Acc.} \\
+\midrule
+TF MobileNetV2 & $224\times224$ & 2,340,293 & 99.9\%--100.0\% \\
+PyTorch SignTinyResCNN & $64\times64$ & 154,909 & 98.1\%--99.4\% \\
+Random Forest (Image) & 144-D & 120 trees & 96.7\% \\
+\bottomrule
+\end{tabular}
+\label{tab:models}
+\end{table}
+
+Batch evaluation across all 133 dataset images achieved 100.0\% classification accuracy across the $5\times5$ confusion matrix, with PCA components capturing 31.5\% and 11.2\% variance respectively. Under FGSM adversarial testing ($\epsilon = 0.04$), clean \textit{hello} confidence (99.4\%) shifted to \textit{how} (94.7\%), confirming the diagnostic value of the built-in robustness monitor.
+
+\section{Conclusion and Future Work}
+HastaNet demonstrates how hand-first localization, multi-framework deep learning, explainable AI, and LangGraph automation can transform a 5-sign prototype into an inclusive Chandigarh University campus help desk and placement companion. Future work expands the vocabulary to 15--20 continuous dynamic campus signs collected across diverse lighting and student cohorts, alongside multi-signer pilot testing at university service counters.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

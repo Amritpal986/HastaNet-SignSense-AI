@@ -1,0 +1,60 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\begin{center}
+    \Large\textbf{PROJECT SYNOPSIS}\\[0.4cm]
+    \LARGE\textbf{HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence}\\[0.4cm]
+    \normalsize Submitted in partial fulfillment of the requirements for the Degree of Bachelor of Engineering\\[0.3cm]
+    \textbf{Submitted by:} Amritpal Kaur Dhillon (Chandigarh University, Mohali) \\
+    \textbf{Department:} Department of Computer Science and Engineering \\
+    \textbf{University:} Chandigarh University, Gharuan, Mohali, Punjab, India \\
+    \textbf{Repository:} \url{https://github.com/Amritpal986/HastaNet-SignSense-AI}
+\end{center}
+
+\hrule
+\vspace{0.4cm}
+
+\section{Problem Statement}
+Routine campus queries at university admissions, library, medical, and placement desks become slow and stressful when staff do not know sign language. Moreover, naive full-frame camera classifiers frequently attend to the signer's face or background instead of the hand gesture itself.
+
+\section{Objectives}
+\begin{itemize}
+    \item Detect and lock onto the hand first using 21-point MediaPipe landmarks before sign classification.
+    \item Combine TensorFlow MobileNetV2, PyTorch SignTinyResCNN, and scikit-learn Random Forest models for robust real-time recognition.
+    \item Provide four accessible campus screens (Sign-to-Text in English/Hindi/Punjabi, Tap-to-Talk cards, Staff Reply with sign playback, and Learn Signs) plus a CU Placement ATS \& Mock Interview assistant.
+    \item Ensure transparency, safety, and maintainability through Grad-CAM XAI, LangGraph/n8n automation, MLOps drift tracking, and cybersecurity guards.
+\end{itemize}
+
+\section{Proposed Methodology}
+\begin{enumerate}
+    \item \textbf{Capture \& Hand Localization}: Browser webcam (or Touch Sign Pad) captures frames; MediaPipe extracts 21 hand keypoints and crops around the hand ROI.
+    \item \textbf{Multi-Model Classification}: Cropped images and landmark vectors are classified by TensorFlow MobileNetV2, PyTorch SignTinyResCNN, and scikit-learn Random Forest.
+    \item \textbf{Agentic & Trilingual Output}: Stabilized signs pass through LangGraph/LangChain to form polished English, Hindi, and Punjabi responses with browser speech synthesis.
+    \item \textbf{Continuous Improvement}: A consent-based ``Wrong Sign?'' button saves corrected samples for live transfer-learning retraining.
+\end{enumerate}
+
+\section{6-Month Implementation Plan}
+\begin{table}[h]
+\centering
+\begin{tabular}{cl}
+\toprule
+\textbf{Month} & \textbf{Planned Activity} \\
+\midrule
+1 & Requirement study with campus users; select 15--20 campus signs and consent plan \\
+2 & Collect multi-signer hand samples across varied lighting \\
+3 & Train and benchmark MediaPipe + Random Forest, TensorFlow, and PyTorch models \\
+4 & Build the four Campus Desk screens, Placement ATS, and XAI/MLOps dashboards \\
+5 & Pilot deployment at a Chandigarh University help desk \\
+6 & Refine from feedback, prepare IEEE/Springer documentation, and present \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Expected Outcomes}
+An inclusive, browser-accessible AI help desk that enables independent communication for students, helps staff learn common campus signs, assists sign language interpreters without replacing them, and provides a reproducible MLOps and academic research baseline.
+
+\end{document}
