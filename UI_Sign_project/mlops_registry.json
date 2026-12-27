@@ -1,0 +1,74 @@
+{
+  "models": [
+    {
+      "id": "tf-mobilenetv2-v1",
+      "name": "MobileNetV2 Sign Classifier",
+      "framework": "TensorFlow / Keras",
+      "stage": "Production",
+      "artifact": "sign_language_model_1.h5",
+      "version": "1.0.0",
+      "created_at": "2026-12-22T09:42:46.348258+00:00"
+    },
+    {
+      "id": "pt-rescnn-v1",
+      "name": "SignTinyResCNN",
+      "framework": "PyTorch",
+      "stage": "Staging",
+      "artifact": "sign_pytorch_cnn.pt",
+      "version": "1.0.0",
+      "created_at": "2026-12-22T09:42:46.348265+00:00"
+    }
+  ],
+  "experiments": [
+    {
+      "run_id": "exp_1797937229",
+      "timestamp": "2026-12-22T11:00:29.330132+00:00",
+      "framework": "TensorFlow MobileNetV2",
+      "epochs": 12,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "duration_ms": 1974.1
+    },
+    {
+      "run_id": "exp_1797934440",
+      "timestamp": "2026-12-22T10:14:00.849627+00:00",
+      "framework": "TensorFlow MobileNetV2",
+      "epochs": 12,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "duration_ms": 1991.2
+    },
+    {
+      "run_id": "exp_1797933154",
+      "timestamp": "2026-12-22T09:52:34.106459+00:00",
+      "framework": "TensorFlow MobileNetV2",
+      "epochs": 12,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "duration_ms": 2160.3
+    },
+    {
+      "run_id": "exp_1797933144",
+      "timestamp": "2026-12-22T09:52:24.562039+00:00",
+      "framework": "TensorFlow MobileNetV2",
+      "epochs": 12,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "duration_ms": 1756.3
+    },
+    {
+      "run_id": "exp_1797932570",
+      "timestamp": "2026-12-22T09:42:50.087449+00:00",
+      "framework": "PyTorch SignTinyResCNN",
+      "epochs": 5,
+      "num_samples": 266,
+      "accuracy": 1.0,
+      "val_accuracy": 0.9811,
+      "duration_ms": 2273.0
+    }
+  ]
+}

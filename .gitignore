@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+.env
+*.log
+UI_Sign_project/server.log
+UI_Sign_project/hastanet_feedback.json
+*.zip

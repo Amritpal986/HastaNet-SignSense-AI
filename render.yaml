@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: signsense-ai-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "5050"
+
