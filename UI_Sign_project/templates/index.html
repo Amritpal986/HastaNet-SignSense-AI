@@ -59,7 +59,7 @@
       <button class="nav-btn active" data-section="studio">1. Vision &amp; Hand-First</button>
       <button class="nav-btn" data-section="hastanet">2. HastaNet Campus Desk</button>
       <button class="nav-btn" data-section="placement">3. CU Placement &amp; ATS</button>
-      <button class="nav-btn" data-section="academic">4. Turnitin &amp; AI Remover</button>
+      <button class="nav-btn" data-section="academic">4. Turnitin &amp; Overleaf</button>
       <button class="nav-btn" data-section="nlu">5. NLP &amp; NLU Engine</button>
       <button class="nav-btn" data-section="agentic">6. Agentic &amp; GenAI</button>
       <button class="nav-btn" data-section="mlops">7. MLOps &amp; Drift</button>
@@ -513,6 +513,50 @@
             <textarea id="academic-cleaned-text" class="paper-textarea" style="min-height: 130px;"></textarea>
           </div>
         </div>
+      </div>
+
+      <!-- OVERLEAF RESEARCH PAPER, SYNOPSIS & REPORT PUBLISHER -->
+      <div class="card glass" style="margin-top: 18px;">
+        <div class="analytics-header">
+          <div>
+            <h2>Overleaf LaTeX Publisher — IEEE, Springer LNCS, Synopsis &amp; Report</h2>
+            <p class="hint">Connected via GitHub (<code>Amritpal986/HastaNet-SignSense-AI/overleaf/</code>) or 1-click <strong>Open in Overleaf</strong></p>
+          </div>
+          <div class="controls-row" style="margin-top: 0;">
+            <button id="btn-ov-open" class="btn accent">Open in Overleaf ↗</button>
+            <button id="btn-ov-zip" class="btn primary">Download Overleaf .zip</button>
+            <button id="btn-ov-all-zip" class="btn">Download All Templates (.zip)</button>
+            <button id="btn-ov-turnitin" class="btn violet">Check with Turnitin</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid" style="margin-top: 12px;">
+          <input type="text" id="ov-authors" class="text-input" value="Amritpal Kaur Dhillon" placeholder="Author Name(s)" />
+          <input type="text" id="ov-email" class="text-input" value="amritpal@cumail.in" placeholder="Author Email" />
+          <input type="text" id="ov-uid" class="text-input" value="Chandigarh University, Mohali" placeholder="UID / Affiliation" />
+          <input type="text" id="ov-supervisor" class="text-input" value="Department Faculty Mentor" placeholder="Supervisor Name" />
+        </div>
+        <div class="controls-row">
+          <input type="text" id="ov-title" class="text-input" value="HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence" placeholder="Paper / Report Title" />
+          <button id="btn-ov-regenerate" class="btn primary">Update LaTeX</button>
+        </div>
+
+        <div class="tabs" style="margin-top: 12px;">
+          <button class="tab active ov-tab" data-ov="ieee">IEEE Conference (IEEEtran)</button>
+          <button class="tab ov-tab" data-ov="springer">Springer LNCS</button>
+          <button class="tab ov-tab" data-ov="synopsis">CU Synopsis</button>
+          <button class="tab ov-tab" data-ov="report">Full Project Report</button>
+          <button class="tab ov-tab" data-ov="references">references.bib</button>
+        </div>
+
+        <pre class="code-box" id="ov-latex-preview" style="max-height: 320px;">Loading Overleaf LaTeX templates…</pre>
+        <div class="hint" style="margin-top: 8px;">
+          To import the whole project into Overleaf via GitHub: open <strong>https://www.overleaf.com/project</strong> → <strong>New Project</strong> → <strong>Import from GitHub</strong> → select <code>Amritpal986/HastaNet-SignSense-AI</code> (templates live in <code>overleaf/</code>).
+        </div>
+        <form id="overleaf-post-form" action="https://www.overleaf.com/docs" method="POST" target="_blank" hidden>
+          <textarea name="snip" id="overleaf-snip-field"></textarea>
+          <input type="text" name="snip_name" id="overleaf-snip-name" />
+        </form>
       </div>
     </section>
 

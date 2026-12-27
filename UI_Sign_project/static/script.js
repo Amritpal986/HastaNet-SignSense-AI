@@ -11,7 +11,10 @@ navBtns.forEach((btn) => {
 
     if (target === "hastanet") loadHastaNetConfig();
     if (target === "placement") loadPlacementConfig();
-    if (target === "academic") loadAcademicReferences();
+    if (target === "academic") {
+      loadAcademicReferences();
+      loadOverleafTemplates();
+    }
     if (target === "nlu") runNluAnalysis(words.length ? words : nluInput.value || "hello how are you");
     if (target === "agentic") loadAgentConfig();
     if (target === "mlops") loadMlopsStatus();
@@ -1685,6 +1688,84 @@ document.getElementById("btn-place-n8n")?.addEventListener("click", async () => 
   document.getElementById("place-mock-result").textContent = `${summary} Sent to n8n automation!`;
 });
 
+// =========================================================================
+// OVERLEAF LATEX STUDIO (IEEE, SPRINGER LNCS, SYNOPSIS, FULL REPORT)
+// =========================================================================
+let overleafDocs = {};
+let activeOverleafDoc = "ieee";
+
+function getOverleafMeta(syncDisk = false) {
+  return {
+    title: document.getElementById("ov-title")?.value.trim(),
+    authors: document.getElementById("ov-authors")?.value.trim(),
+    email: document.getElementById("ov-email")?.value.trim(),
+    uid: document.getElementById("ov-uid")?.value.trim(),
+    supervisor: document.getElementById("ov-supervisor")?.value.trim(),
+    sync_disk: syncDisk,
+  };
+}
+
+async function loadOverleafTemplates(syncDisk = false) {
+  try {
+    const res = await (await fetch("/overleaf/templates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(getOverleafMeta(syncDisk)),
+    })).json();
+    overleafDocs = res.docs || {};
+    const prev = document.getElementById("ov-latex-preview");
+    if (prev) prev.textContent = overleafDocs[activeOverleafDoc] || "";
+  } catch {}
+}
+
+document.querySelectorAll(".ov-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".ov-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    activeOverleafDoc = tab.dataset.ov;
+    const prev = document.getElementById("ov-latex-preview");
+    if (prev) prev.textContent = overleafDocs[activeOverleafDoc] || "";
+  });
+});
+
+document.getElementById("btn-ov-regenerate")?.addEventListener("click", () => loadOverleafTemplates(true));
+
+document.getElementById("btn-ov-open")?.addEventListener("click", () => {
+  const latex = overleafDocs[activeOverleafDoc] || "";
+  if (!latex) return;
+  document.getElementById("overleaf-snip-field").value = latex;
+  document.getElementById("overleaf-snip-name").value = `HastaNet_${activeOverleafDoc}.tex`;
+  document.getElementById("overleaf-post-form").submit();
+});
+
+async function downloadOverleafZip(docType) {
+  const res = await fetch(`/overleaf/download/${docType}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(getOverleafMeta(false)),
+  });
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `HastaNet_${docType}_Overleaf.zip`;
+  a.click();
+}
+
+document.getElementById("btn-ov-zip")?.addEventListener("click", () => downloadOverleafZip(activeOverleafDoc));
+document.getElementById("btn-ov-all-zip")?.addEventListener("click", () => downloadOverleafZip("all"));
+
+document.getElementById("btn-ov-turnitin")?.addEventListener("click", () => {
+  const raw = overleafDocs[activeOverleafDoc] || "";
+  const prose = raw
+    .replace(/\\(begin|end)\{[^}]+\}/g, " ")
+    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{([^}]*)\})?/g, " $3 ")
+    .replace(/[{}%]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  academicTextarea.value = prose;
+  document.getElementById("btn-academic-check")?.click();
+});
+
 async function autoInitializeApp() {
   await checkHealth();
   await loadSamples();
@@ -1695,6 +1776,7 @@ async function autoInitializeApp() {
   loadHastaNetConfig();
   loadPlacementConfig();
   loadAcademicReferences();
+  loadOverleafTemplates();
 
   // Immediately run an initial prediction & pre-populate AI tabs automatically
   if (autoDemoSamples.length) {

@@ -3,7 +3,7 @@ import io
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from PIL import Image
 
 from academic_engine import AcademicIntegrityEngine, extract_document_text
@@ -14,12 +14,14 @@ from ml_engine import SignLanguageEngine, VALID_IMAGE_EXTS
 from mlops_engine import MLOpsEngine
 from n8n_bridge import N8NBridge
 from nlu_engine import NLUEngine
+from overleaf_engine import OverleafEngine
 from placement_engine import PlacementEngine
 from pytorch_engine import PyTorchSignEngine
 
 BASE_DIR = Path(__file__).resolve().parent
 PRO1_DIR = BASE_DIR.parent / "pro1"
 DATASET_DIR = PRO1_DIR / "dataset"
+OVERLEAF_DIR = BASE_DIR.parent / "overleaf"
 WORKFLOW_PATH = BASE_DIR / "n8n_workflows" / "signsense_n8n_workflow.json"
 
 app = Flask(__name__)
@@ -31,6 +33,7 @@ hastanet_engine = HastaNetEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 nlu_engine = NLUEngine()
 academic_engine = AcademicIntegrityEngine()
 placement_engine = PlacementEngine()
+overleaf_engine = OverleafEngine(overleaf_dir=OVERLEAF_DIR)
 mlops_engine = MLOpsEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 cyber_engine = CyberSecurityEngine(base_dir=BASE_DIR)
 n8n_bridge = N8NBridge(workflow_path=WORKFLOW_PATH)
@@ -574,6 +577,37 @@ def placement_shortlist():
                 jd_text=str(payload.get("jd_text") or ""),
                 min_cgpa=float(payload.get("min_cgpa", 6.5)),
             )
+        )
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/overleaf/templates", methods=["GET", "POST"])
+def overleaf_templates():
+    meta = request.get_json(silent=True) or {}
+    sync = bool(meta.pop("sync_disk", False)) if isinstance(meta, dict) else False
+    docs = overleaf_engine.generate_all(meta)
+    if sync:
+        overleaf_engine.sync_static_files(meta)
+    return jsonify(
+        {
+            "docs": docs,
+            "github_repo": "https://github.com/Amritpal986/HastaNet-SignSense-AI",
+            "overleaf_dir": "overleaf/",
+        }
+    )
+
+
+@app.route("/overleaf/download/<doc_type>", methods=["GET", "POST"])
+def overleaf_download(doc_type: str):
+    meta = request.get_json(silent=True) or {}
+    try:
+        zip_bytes = overleaf_engine.build_zip_bundle(doc_type=doc_type, meta=meta)
+        filename = f"HastaNet_{doc_type}_Overleaf.zip"
+        return Response(
+            zip_bytes,
+            mimetype="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
