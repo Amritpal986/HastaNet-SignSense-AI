@@ -1,0 +1,32 @@
+\section{Hand-First Vision, Tri-Model Ensemble, and Explainability}
+\label{sec:methodology}
+
+\subsection{Hand-First Localization and Geometric Normalization}
+During live webcam operation, client-side MediaPipe Hands regresses 21 3D coordinates $\{\mathbf{p}_i = (x_i, y_i, z_i)\}_{i=0}^{20}$ per video frame. Rather than feeding the full scene into deep classifiers, HastaNet derives the tight bounding centroid of the active hand and dynamically aligns a square ROI around it, preventing background faces from dominating convolutional receptive fields. For skeleton-based Random Forest classification, coordinates are converted into a translation- and scale-invariant 63-D descriptor vector anchored at the wrist keypoint $\mathbf{p}_0$:
+\begin{equation}
+\hat{\mathbf{p}}_i = \frac{\mathbf{p}_i - \mathbf{p}_0}{\max_{j \in \{0,\dots,20\}} \left\| (x_j - x_0,\; y_j - y_0) \right\|_2 + \varepsilon}, \quad \mathbf{v}_{\text{lm}} \in \mathbb{R}^{63},
+\end{equation}
+with $\varepsilon = 10^{-6}$ to ensure numerical stability. On devices without camera access, a touch-friendly 280$\times$280 HTML5 Canvas (\textit{Touch Sign Pad}) allows signers or testers to sketch or tap gesture stamps directly into the pipeline.
+
+\subsection{Tri-Model Vision Architecture}
+Every cropped RGB hand image $\mathbf{I}$ is analyzed across three diverse model families:
+\begin{enumerate}
+    \item \textbf{TensorFlow MobileNetV2 Transfer Classifier:} Pretrained ImageNet MobileNetV2~\cite{sandler2018mobilenetv2} truncated at the final convolutional activation tensor $\mathbf{A} \in \mathbb{R}^{7\times 7\times 1280}$ (\texttt{out\_relu}), followed by Global Average Pooling, a 64-unit ReLU dense projection, and a $K$-way softmax classification head ($K=5$). Input images are resized to $224\times 224$ and scaled to $[-1, 1]$. Out of 2,340,293 parameters across 157 layers, 2,257,984 backbone parameters remain frozen and 82,309 head parameters are fine-tuned. Inference supports $4\times$ Test-Time Augmentation (TTA), averaging probability vectors over original, horizontally mirrored, $+6^\circ$, and $-6^\circ$ rotated views.
+    \item \textbf{PyTorch Residual Network (\texttt{SignTinyResCNN}):} Operating on $64\times 64$ normalized RGB tensors, \texttt{SignTinyResCNN} applies two Conv-BatchNorm-ReLU-MaxPool stem stages ($3 \rightarrow 24 \rightarrow 48$ channels), a residual block (\texttt{ResidualBlock(48)}), downsampling to 64 channels, a second residual block (\texttt{ResidualBlock(64)}), global adaptive average pooling, $p=0.2$ dropout, and a linear classifier (154,909 trainable parameters), optimized with AdamW ($\text{lr}=3\times 10^{-3}$, weight decay $10^{-4}$) and cosine annealing.
+    \item \textbf{Dual scikit-learn Random Forests:} Alongside the 100-tree 63-D landmark Random Forest, a 120-tree image Random Forest operates on a compact 112-D descriptor concatenating $4\times 4$ downsampled RGB block means ($\mathbb{R}^{48}$), $4\times 4$ pooled finite-difference edge magnitudes ($\mathbb{R}^{16}$), and three 16-bin RGB intensity histograms ($\mathbb{R}^{48}$) extracted from a $32\times 32$ thumbnail.
+\end{enumerate}
+
+\subsection{Grad-CAM Saliency, Shannon Uncertainty, and 2D PCA}
+For top predicted class $c$, Grad-CAM~\cite{selvaraju2017gradcam} computes channel importance weights across the $k=1,\dots,1280$ feature maps $A^k$ of \texttt{out\_relu}:
+\begin{equation}
+\alpha_k^c = \frac{1}{H W} \sum_{i=1}^{H} \sum_{j=1}^{W} \frac{\partial y^c}{\partial A_{ij}^k}, \qquad
+L_{\text{Grad-CAM}}^c = \operatorname{ReLU}\!\left( \sum_{k=1}^{1280} \alpha_k^c A^k \right),
+\end{equation}
+rendering a $224\times 224$ Jet heatmap blended over the cropped ROI at weight $0.45$ so operators can immediately confirm hand-focused attention. Calibration uncertainty is quantified via normalized Shannon entropy~\cite{shannon1948mathematical}:
+\begin{equation}
+\tilde{H}(\mathbf{p}) = -\frac{1}{\ln K} \sum_{c=1}^{K} p_c \ln(p_c + 10^{-9}) \in [0, 1],
+\end{equation}
+paired with top-two confidence margin $\Delta p = p_{(1)} - p_{(2)}$. Furthermore, 1,280-D bottleneck embeddings stored in double precision across all 133 training samples are projected onto 2D via exact full-SVD PCA to visualize class separation alongside Top-3 cosine nearest neighbors.
+
+\subsection{Consent-Driven Continuous Feedback Loop}
+Following ethical data-governance practices for assistive AI, raw webcam frames are never stored silently. When a signer taps the ``Wrong Sign?'' control, selects the true gesture label, and explicitly toggles consent, the cropped ROI is appended to \texttt{pro1/dataset/<label>/}, recorded in \texttt{hastanet\_feedback.json}, and immediately updates both the Random Forest and incremental MobileNetV2 classification head.

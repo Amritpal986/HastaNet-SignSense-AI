@@ -1,0 +1,118 @@
+\section{Experimental Results and Evaluation}
+\label{sec:results}
+All experiments reported below were executed locally on Apple Silicon (arm64, Python~3.9.6, TensorFlow~2.20.0, PyTorch~2.8.0, scikit-learn~1.6.1) directly against the saved production artifacts and test dataset in \texttt{pro1/}.
+
+\subsection{Dataset Composition and Model Specifications}
+The active campus prototype dataset comprises 133 labeled hand-gesture images spanning five balanced classes. Table~\ref{tab:dataset_specs} details class counts, while Table~\ref{tab:model_specs} summarizes the parameter footprint and feature geometry of all deployed vision classifiers.
+
+\begin{table}[htbp]
+\caption{Dataset Class Counts and Dataset-Wide MobileNetV2 Metrics}
+\label{tab:dataset_specs}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Sign Class} & \textbf{Samples} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} \\
+\midrule
+\texttt{are} & 24 & 1.000 & 1.000 & 1.000 \\
+\texttt{hello} & 20 & 1.000 & 1.000 & 1.000 \\
+\texttt{how} & 26 & 1.000 & 1.000 & 1.000 \\
+\texttt{world} & 37 & 1.000 & 1.000 & 1.000 \\
+\texttt{you} & 26 & 1.000 & 1.000 & 1.000 \\
+\midrule
+\textbf{Total / Macro Avg.} & \textbf{133} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Tri-Model Vision Architecture Specifications}
+\label{tab:model_specs}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Model} & \textbf{Input Representation} & \textbf{Complexity} & \textbf{Dataset Eval} \\
+\midrule
+TF MobileNetV2 & $224\times 224\times 3$ RGB & 2,340,293 params & 100.0\% (897.6\,ms) \\
+PyTorch SignTinyResCNN & $64\times 64\times 3$ RGB & 154,909 params & $\sim$1.2\,ms / img \\
+Random Forest (Image) & 112-D spatial+edge+hist & 120 trees & $\sim$2.7\,ms / img \\
+Random Forest (Landmark) & 63-D wrist-norm pts & 100 trees & $<$1.0\,ms / frame \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dataset Evaluation, Confusion Matrix, and Latent Space}
+Full batch evaluation of MobileNetV2 over all 133 images yielded \textbf{100.0\%} accuracy with \textbf{99.96\%} average top-1 confidence in \textbf{897.6\,ms} total execution time. The $5\times 5$ confusion matrix was strictly diagonal ($\operatorname{diag}(24, 20, 26, 37, 26)$) with zero off-diagonal confusions. Full-SVD PCA projection of the 1,280-D bottleneck embeddings explained \textbf{31.54\%} variance on PC1 and \textbf{11.16\%} on PC2 (\textbf{42.70\%} cumulative 2D variance), forming distinct geometric clusters suitable for Top-3 cosine nearest-neighbor inspection.
+
+\subsection{Held-Out Test-Set Tri-Model Benchmark}
+Table~\ref{tab:testset} presents verified predictions across all five held-out files in \texttt{pro1/test\_dataset/}, comparing TensorFlow MobileNetV2 (with $4\times$ TTA and Grad-CAM), PyTorch \texttt{SignTinyResCNN}, and the 120-tree Random Forest classifier.
+
+\begin{table*}[htbp]
+\caption{Held-Out Test Sample Consensus Across TensorFlow, PyTorch, and Random Forest}
+\label{tab:testset}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Test Input File} & \textbf{TF MobileNetV2 ($4\times$ TTA + XAI)} & \textbf{PyTorch SignTinyResCNN} & \textbf{scikit-learn RF (120 trees)} \\
+\midrule
+\texttt{2.jpg} & \texttt{how} (99.87\%, 350.6\,ms warm-up) & \texttt{you} (60.99\%, 1.2\,ms) & \texttt{how} (89.17\%, 2.71\,ms) \\
+\texttt{4.jpg} & \texttt{world} (99.91\%, 112.5\,ms) & \texttt{world} (58.61\%, 1.2\,ms) & \texttt{world} (98.33\%, 2.74\,ms) \\
+\texttt{6.jpg} & \texttt{hello} (99.99\%, 148.7\,ms) & \texttt{hello} (98.59\%, 1.2\,ms) & \texttt{hello} (96.67\%, 3.06\,ms) \\
+\texttt{Screenshot 2025-07-26 130512.png} & \texttt{world} (83.71\%, 211.7\,ms) & \texttt{world} (62.63\%, 1.1\,ms) & \texttt{world} (55.00\%, 2.54\,ms) \\
+\texttt{image.png} & \texttt{world} (99.88\%, 116.2\,ms) & \texttt{world} (85.17\%, 1.1\,ms) & \texttt{world} (91.67\%, 2.76\,ms) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two insights emerge directly from Table~\ref{tab:testset}: (1) on \texttt{2.jpg}, where the lightweight $64\times 64$ PyTorch CNN mispredicts \texttt{you} (60.99\%), both MobileNetV2 (99.87\%) and Random Forest (89.17\%) agree on \texttt{how}, illustrating the protective value of multi-model consensus; (2) on the compressed screenshot sample, all three frameworks agree on \texttt{world} at lower confidence (55.0\%--83.71\%), triggering agentic confidence verification.
+
+\subsection{FGSM Adversarial Robustness Sweep}
+To quantify white-box vulnerability of the compact PyTorch model, we swept the FGSM perturbation radius $\varepsilon \in [0.005, 0.08]$ on held-out image \texttt{6.jpg} (clean prediction: \texttt{hello} at 98.59\% confidence). Table~\ref{tab:fgsm} and Fig.~\ref{fig:fgsm_plot} show that \texttt{SignTinyResCNN} resists small noise up to $\varepsilon = 0.01$ before undergoing rapid label inversion at $\varepsilon \ge 0.02$.
+
+\begin{table}[htbp]
+\caption{FGSM Robustness Sweep on \texttt{SignTinyResCNN} (\texttt{6.jpg}, Clean: \texttt{hello} 98.59\%)}
+\label{tab:fgsm}
+\centering
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\textbf{Epsilon ($\varepsilon$)} & \textbf{Adversarial Prediction} & \textbf{Adversarial Confidence} & \textbf{Robust?} \\
+\midrule
+0.005 & \texttt{hello} & 94.50\% & Yes \\
+0.010 & \texttt{hello} & 83.62\% & Yes \\
+0.020 & \texttt{you} & 42.07\% & No \\
+0.040 & \texttt{are} & 53.02\% & No \\
+0.080 & \texttt{how} & 99.96\% & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth,
+    height=4.8cm,
+    xlabel={FGSM Perturbation Radius ($\varepsilon$)},
+    ylabel={Confidence on \texttt{6.jpg} (\%)},
+    xmin=0, xmax=0.085,
+    ymin=30, ymax=105,
+    grid=both,
+    legend pos=south east,
+    font=\footnotesize
+]
+\addplot[color=teal!80!black, mark=*, very thick] coordinates {
+    (0.000, 98.59)
+    (0.005, 94.50)
+    (0.010, 83.62)
+    (0.020, 42.07)
+    (0.040, 53.02)
+    (0.080, 99.96)
+};
+\addlegendentry{Top-1 Confidence (Flips at $\varepsilon \ge 0.02$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Top-1 confidence trajectory under FGSM perturbation ($\varepsilon \in [0, 0.08]$); predictions remain \texttt{hello} up to $\varepsilon = 0.01$ before inverting to alternate classes.}
+\label{fig:fgsm_plot}
+\end{figure}
+
+\subsection{Security, Academic Integrity, and Placement Verification}
+Live supply-chain verification confirmed \texttt{all\_verified = true} across all four tracked model and workflow SHA-256 digests. In Academic Integrity testing on sample manuscript prose, the Turnitin-style TF-IDF/5-gram similarity analyzer and academic paraphraser reduced measured corpus similarity from \textbf{58.3\%} to \textbf{0.0\%} and AI-pattern probability from \textbf{50.4\%} to \textbf{10.0\%}, while the Placement ATS engine verified structured skill matching, CGPA/backlog screening, and DCPD batch shortlisting.

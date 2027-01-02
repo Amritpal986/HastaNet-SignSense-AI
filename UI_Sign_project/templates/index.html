@@ -519,14 +519,15 @@
       <div class="card glass" style="margin-top: 18px;">
         <div class="analytics-header">
           <div>
-            <h2>Overleaf LaTeX Publisher — IEEE, Springer LNCS, Synopsis &amp; Report</h2>
-            <p class="hint">Connected via GitHub (<code>Amritpal986/HastaNet-SignSense-AI/overleaf/</code>) or 1-click <strong>Open in Overleaf</strong></p>
+            <h2>Overleaf Multi-File LaTeX Studio — IEEE, Springer LNCS, Synopsis, Report &amp; Full Code</h2>
+            <p class="hint">Modular repo connected to Overleaf (<code>overleaf/</code> &amp; branch <code>overleaf-research</code> on <code>Amritpal986/HastaNet-SignSense-AI</code>) with synchronized <code>sections/</code> &amp; <code>code/</code>.</p>
           </div>
           <div class="controls-row" style="margin-top: 0;">
-            <button id="btn-ov-open" class="btn accent">Open in Overleaf ↗</button>
-            <button id="btn-ov-zip" class="btn primary">Download Overleaf .zip</button>
-            <button id="btn-ov-all-zip" class="btn">Download All Templates (.zip)</button>
-            <button id="btn-ov-turnitin" class="btn violet">Check with Turnitin</button>
+            <button id="btn-ov-open" class="btn accent">Open Standalone Paper in Overleaf ↗</button>
+            <a id="btn-ov-open-full" class="btn violet" href="https://www.overleaf.com/docs?snip_uri=https://raw.githubusercontent.com/Amritpal986/HastaNet-SignSense-AI/main/overleaf/HastaNet_Overleaf_Complete.zip" target="_blank" rel="noopener">Open Full Multi-File + Code in Overleaf ↗</a>
+            <button id="btn-ov-zip" class="btn primary">Download Selected Bundle (.zip)</button>
+            <button id="btn-ov-all-zip" class="btn">Download Full Repo Bundle (.zip)</button>
+            <button id="btn-ov-turnitin" class="btn">Check with Turnitin</button>
           </div>
         </div>
 
@@ -538,20 +539,27 @@
         </div>
         <div class="controls-row">
           <input type="text" id="ov-title" class="text-input" value="HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence" placeholder="Paper / Report Title" />
-          <button id="btn-ov-regenerate" class="btn primary">Update LaTeX</button>
+          <button id="btn-ov-regenerate" class="btn primary">Sync All Files &amp; Code</button>
         </div>
 
         <div class="tabs" style="margin-top: 12px;">
-          <button class="tab active ov-tab" data-ov="ieee">IEEE Conference (IEEEtran)</button>
-          <button class="tab ov-tab" data-ov="springer">Springer LNCS</button>
-          <button class="tab ov-tab" data-ov="synopsis">CU Synopsis</button>
+          <button class="tab active ov-tab" data-ov="ieee">IEEE Paper (Complete)</button>
+          <button class="tab ov-tab" data-ov="springer">Springer LNCS (Complete)</button>
+          <button class="tab ov-tab" data-ov="synopsis">CU Synopsis (Complete)</button>
           <button class="tab ov-tab" data-ov="report">Full Project Report</button>
           <button class="tab ov-tab" data-ov="references">references.bib</button>
         </div>
 
-        <pre class="code-box" id="ov-latex-preview" style="max-height: 320px;">Loading Overleaf LaTeX templates…</pre>
+        <div class="controls-row" style="margin-top: 10px;">
+          <label class="hint" for="ov-file-select"><strong>Inspect Any Separate File (Modular TeX / Sections / Connected Code):</strong></label>
+          <select id="ov-file-select" class="text-input" style="max-width: 440px;"></select>
+        </div>
+
+        <pre class="code-box" id="ov-latex-preview" style="max-height: 340px;">Loading modular Overleaf LaTeX files &amp; synchronized code…</pre>
         <div class="hint" style="margin-top: 8px;">
-          To import the whole project into Overleaf via GitHub: open <strong>https://www.overleaf.com/project</strong> → <strong>New Project</strong> → <strong>Import from GitHub</strong> → select <code>Amritpal986/HastaNet-SignSense-AI</code> (templates live in <code>overleaf/</code>).
+          <strong>Connect to <a href="https://www.overleaf.com/project" target="_blank" rel="noopener">overleaf.com/project</a>:</strong>
+          (1) Click <strong>Open Full Multi-File + Code in Overleaf ↗</strong> above, OR
+          (2) In Overleaf select <strong>New Project → Import from GitHub</strong> → <code>Amritpal986/HastaNet-SignSense-AI</code> (branch <code>overleaf-research</code> for root-level files or <code>main</code> → <code>overleaf/</code>), then set <strong>Main document</strong> to <code>main_ieee.tex</code>, <code>main_springer.tex</code>, <code>main_synopsis.tex</code>, or <code>main_report.tex</code>.
         </div>
         <form id="overleaf-post-form" action="https://www.overleaf.com/docs" method="POST" target="_blank" hidden>
           <textarea name="snip" id="overleaf-snip-field"></textarea>

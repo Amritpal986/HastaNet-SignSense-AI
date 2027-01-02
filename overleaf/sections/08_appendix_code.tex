@@ -1,0 +1,35 @@
+\section{Code-to-Overleaf Integration Appendix}
+\label{sec:appendix_code}
+Every computational component described in this paper is directly linked inside the \texttt{code/} directory of this Overleaf bundle and synchronized with the GitHub repository (\url{https://github.com/Amritpal986/HastaNet-SignSense-AI}). Table~\ref{tab:code_map} indexes all synchronized implementation modules.
+
+\begin{table}[htbp]
+\caption{Synchronized Full-Project Code Files Linked in Overleaf (\texttt{code/})}
+\label{tab:code_map}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Path in Overleaf Project} & \textbf{System Role} \\
+\midrule
+\texttt{code/app.py} & Flask server, 30+ REST endpoints \\
+\texttt{code/ml\_engine.py} & MobileNetV2, TTA, Grad-CAM, PCA, KNN \\
+\texttt{code/pytorch\_engine.py} & \texttt{SignTinyResCNN} training \& FGSM attack \\
+\texttt{code/hastanet\_engine.py} & Dual Random Forests, CU cards, consent loop \\
+\texttt{code/agentic\_graph.py} & LangGraph \texttt{StateGraph} \& LangChain LCEL \\
+\texttt{code/nlu\_engine.py} & TF-IDF intents, POS, NER, sentiment \\
+\texttt{code/mlops\_engine.py} & Model registry, $p_{50}/p_{95}$, RGB drift \\
+\texttt{code/cyber\_engine.py} & SHA-256 supply chain \& Regex WAF \\
+\texttt{code/n8n\_bridge.py} & n8n webhook dispatcher \& workflow JSON \\
+\texttt{code/academic\_engine.py} & Turnitin similarity \& AI paraphraser \\
+\texttt{code/placement\_engine.py} & CU Placement ATS \& Mock Interview \\
+\texttt{code/overleaf\_engine.py} & Modular LaTeX \& Overleaf ZIP publisher \\
+\texttt{code/templates/index.html} & 10-section responsive studio UI \\
+\texttt{code/static/script.js} & MediaPipe Hands, Touch ROI \& API client \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Core Inference and Security Excerpts}
+To keep manuscript compilation concise while preserving full reproducibility inside Overleaf, full source files remain directly editable in the \texttt{code/} folder and excerpts can be embedded via \texttt{\textbackslash lstinputlisting}. Listing~\ref{lst:fgsm} and Listing~\ref{lst:landmark} highlight key extracts from \texttt{code/pytorch\_engine.py} and \texttt{code/hastanet\_engine.py}.
+
+\lstinputlisting[language=Python, caption={PyTorch \texttt{SignTinyResCNN} Forward Architecture (\texttt{code/pytorch\_engine.py})}, label={lst:fgsm}, firstline=41, lastline=72]{code/pytorch_engine.py}
+\lstinputlisting[language=Python, caption={Translation- and Scale-Invariant 63-D MediaPipe Normalization (\texttt{code/hastanet\_engine.py})}, label={lst:landmark}, firstline=270, lastline=280]{code/hastanet_engine.py}

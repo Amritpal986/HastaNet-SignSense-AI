@@ -1,0 +1,59 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{teal!60!black}\itshape,
+  stringstyle=\color{purple!70!black}
+}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+
+\begin{center}
+    {\Large\textbf{PROJECT SYNOPSIS}}\\[0.35cm]
+    {\LARGE\textbf{HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence}}\\[0.35cm]
+    {\normalsize Submitted in partial fulfillment of the requirements for the Degree of Bachelor of Engineering in Computer Science \& Engineering}\\[0.3cm]
+    \textbf{Submitted by:} Amritpal Kaur Dhillon (Chandigarh University, Mohali) \\
+    \textbf{Department:} Department of Computer Science and Engineering \\
+    \textbf{University:} Chandigarh University, Gharuan, Mohali, Punjab, India \\
+    \textbf{Supervisor:} Department Faculty Mentor \;|\; \textbf{Email:} amritpal@cumail.in \\
+    \textbf{Repository:} \url{https://github.com/Amritpal986/HastaNet-SignSense-AI}
+\end{center}
+
+\hrule
+\vspace{0.35cm}
+
+\begin{abstract}
+Campus service counters such as admissions desks, central libraries, medical dispensaries, and placement cells frequently experience communication delays when desk personnel are unfamiliar with sign language. Moreover, naive full-frame convolutional classifiers trained on webcam crops often attend to facial regions or background clutter rather than active finger articulation. This work presents HastaNet (SignSense AI), a browser-accessible assistive platform developed for Chandigarh University, Mohali. HastaNet pairs hand-first 21-keypoint MediaPipe hand localization with a tri-model ensemble combining TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight PyTorch residual convolutional network SignTinyResCNN (154,909 parameters), and dual scikit-learn Random Forests (120-tree 112-D spatial-edge image descriptors and 100-tree 63-D wrist-normalized landmarks). For transparent deployment, the platform integrates Grad-CAM spatial attention maps, normalized Shannon entropy gating, 2D PCA cosine nearest-neighbor inspection, a stateful LangGraph and LangChain orchestration hub, trilingual English/Hindi/Punjabi workflows across four campus desk screens, MLOps drift tracking, SHA-256 supply-chain verification, FGSM adversarial testing, a Placement ATS assistant, and Turnitin/Overleaf publishing tools. Evaluated on our 133-image 5-class prototype dataset (\textit{are}, \textit{hello}, \textit{how}, \textit{world}, \textit{you}), MobileNetV2 achieves 100.0\% batch accuracy (99.96\% mean confidence, 42.70\% cumulative 2D PCA variance), while PyTorch infers in $\sim$1.2\,ms and FGSM stress tests confirm robustness up to $\varepsilon = 0.01$.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_system_architecture}
+\input{sections/04_methodology_vision_xai}
+\input{sections/05_agentic_mlops_security}
+\input{sections/06_experimental_results}
+\input{sections/synopsis_extra}
+\input{sections/07_conclusion_future_work}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

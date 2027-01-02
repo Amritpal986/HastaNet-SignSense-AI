@@ -8,3 +8,4 @@ __pycache__/
 UI_Sign_project/server.log
 UI_Sign_project/hastanet_feedback.json
 *.zip
+!overleaf/HastaNet_Overleaf_Complete.zip

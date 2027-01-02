@@ -1,0 +1,29 @@
+\section{Implementation Plan, Software Stack, and Expected Outcomes}
+\label{sec:synopsis_plan}
+\subsection{Hardware and Software Environment}
+\begin{itemize}
+    \item \textbf{Core Frameworks:} Python 3.9, Flask 3.1.3, Gunicorn 23.0.0, TensorFlow 2.20.0 / Keras 3.10.0, PyTorch 2.8.0 / Torchvision 0.23.0, scikit-learn 1.6.1, Pillow 11.3.0, NumPy 2.0.2.
+    \item \textbf{Agentic, NLU, and Academic Stack:} LangGraph 0.6.11, LangChain 0.3.30, n8n webhook automation, pypdf 6.21.4, and MediaPipe Hands JS (21 keypoints).
+    \item \textbf{Deployment and Source Control:} GitHub (\url{https://github.com/Amritpal986/HastaNet-SignSense-AI}), Docker, Render (\texttt{render.yaml}), CI workflow, and Overleaf multi-file LaTeX synchronization.
+\end{itemize}
+
+\subsection{Six-Month Milestone Schedule}
+\begin{table}[htbp]
+\caption{Proposed Six-Month Development and Chandigarh University Pilot Plan}
+\centering
+\begin{tabular}{@{}clp{8.5cm}@{}}
+\toprule
+\textbf{Month} & \textbf{Phase} & \textbf{Deliverables \& Verification} \\
+\midrule
+1 & Requirement Discovery & Consult deaf/hard-of-hearing students, staff, and interpreters; finalize 15--20 CU campus signs and consent protocol. \\
+2 & Data Collection & Capture consented multi-signer RGB and 21-keypoint MediaPipe landmark data across varied campus lighting. \\
+3 & Tri-Model Training & Benchmark TensorFlow MobileNetV2, PyTorch \texttt{SignTinyResCNN}, and Random Forest classifiers with Grad-CAM checks. \\
+4 & Desk \& Placement Build & Implement Sign-to-Text (EN/HI/PA), Tap-to-Talk, Staff Reply, Learn Signs, Placement ATS, and Turnitin/Overleaf studio. \\
+5 & Campus Help-Desk Pilot & Trial deployment at Chandigarh University Admissions and DCPD desks under human-interpreter oversight. \\
+6 & Evaluation \& Publication & Finalize usability feedback, IEEE/Springer manuscript submission, and complete B.E. project thesis defense. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Expected Outcomes}
+An inclusive, accessible web system that reduces initial help-desk friction for deaf students, supports CU Mohali staff in learning everyday campus signs, protects fairness and model robustness via XAI and cybersecurity monitors, and provides a reproducible placement and academic publishing workbench.

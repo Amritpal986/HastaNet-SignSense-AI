@@ -33,7 +33,7 @@ hastanet_engine = HastaNetEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 nlu_engine = NLUEngine()
 academic_engine = AcademicIntegrityEngine()
 placement_engine = PlacementEngine()
-overleaf_engine = OverleafEngine(overleaf_dir=OVERLEAF_DIR)
+overleaf_engine = OverleafEngine(overleaf_dir=OVERLEAF_DIR, project_code_dir=BASE_DIR)
 mlops_engine = MLOpsEngine(base_dir=BASE_DIR, dataset_dir=DATASET_DIR)
 cyber_engine = CyberSecurityEngine(base_dir=BASE_DIR)
 n8n_bridge = N8NBridge(workflow_path=WORKFLOW_PATH)
@@ -589,13 +589,27 @@ def overleaf_templates():
     docs = overleaf_engine.generate_all(meta)
     if sync:
         overleaf_engine.sync_static_files(meta)
+    code_map = overleaf_engine.list_code_files()
     return jsonify(
         {
             "docs": docs,
+            "code_files": sorted(code_map.keys()),
+            "section_files": sorted(k for k in docs if k.startswith("sections/")),
             "github_repo": "https://github.com/Amritpal986/HastaNet-SignSense-AI",
+            "overleaf_branch": "overleaf-research",
+            "snip_uri": "https://raw.githubusercontent.com/Amritpal986/HastaNet-SignSense-AI/main/overleaf/HastaNet_Overleaf_Complete.zip",
             "overleaf_dir": "overleaf/",
         }
     )
+
+
+@app.route("/overleaf/code-file", methods=["GET"])
+def overleaf_code_file():
+    rel = str(request.args.get("path") or "").strip()
+    code_map = overleaf_engine.list_code_files()
+    if rel not in code_map:
+        return jsonify({"error": f"Unknown code file: {rel}"}), 404
+    return jsonify({"path": rel, "content": code_map[rel]})
 
 
 @app.route("/overleaf/download/<doc_type>", methods=["GET", "POST"])

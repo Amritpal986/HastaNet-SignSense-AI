@@ -1715,8 +1715,40 @@ async function loadOverleafTemplates(syncDisk = false) {
     overleafDocs = res.docs || {};
     const prev = document.getElementById("ov-latex-preview");
     if (prev) prev.textContent = overleafDocs[activeOverleafDoc] || "";
+
+    const sel = document.getElementById("ov-file-select");
+    if (sel) {
+      const modularMains = ["main_ieee", "main_springer", "main_synopsis", "main_report", "references", "readme"];
+      const sections = res.section_files || [];
+      const codes = res.code_files || [];
+      sel.innerHTML = [
+        `<optgroup label="Standalone Previews">${["ieee", "springer", "synopsis", "report"].map((k) => `<option value="doc:${k}">${k} (standalone single-file)</option>`).join("")}</optgroup>`,
+        `<optgroup label="Modular Master Files">${modularMains.map((k) => `<option value="doc:${k}">${k === "references" ? "references.bib" : k === "readme" ? "README_OVERLEAF.md" : k + ".tex"}</option>`).join("")}</optgroup>`,
+        `<optgroup label="Separate Section Files (sections/)">${sections.map((s) => `<option value="doc:${s}">${s}</option>`).join("")}</optgroup>`,
+        `<optgroup label="Synchronized Full Code (code/)">${codes.map((c) => `<option value="code:${c}">${c}</option>`).join("")}</optgroup>`,
+      ].join("");
+    }
   } catch {}
 }
+
+document.getElementById("ov-file-select")?.addEventListener("change", async (e) => {
+  const val = e.target.value || "";
+  const prev = document.getElementById("ov-latex-preview");
+  if (!prev) return;
+  if (val.startsWith("doc:")) {
+    const key = val.slice(4);
+    prev.textContent = overleafDocs[key] || "";
+  } else if (val.startsWith("code:")) {
+    const rel = val.slice(5);
+    prev.textContent = `Loading ${rel}…`;
+    try {
+      const data = await (await fetch(`/overleaf/code-file?path=${encodeURIComponent(rel)}`)).json();
+      prev.textContent = data.content || data.error || "";
+    } catch {
+      prev.textContent = "Failed to load synchronized source file.";
+    }
+  }
+});
 
 document.querySelectorAll(".ov-tab").forEach((tab) => {
   tab.addEventListener("click", () => {

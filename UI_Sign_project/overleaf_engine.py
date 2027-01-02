@@ -1,7 +1,17 @@
 import io
+import re
+import shutil
 import zipfile
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
+
+from overleaf_sections import (
+    BIBTEX_REFERENCES,
+    README_OVERLEAF,
+    REPORT_FRONTMATTER,
+    apply_meta,
+    get_sections_dict,
+)
 
 
 DEFAULT_META: Dict[str, str] = {
@@ -15,73 +25,39 @@ DEFAULT_META: Dict[str, str] = {
     "github_url": "https://github.com/Amritpal986/HastaNet-SignSense-AI",
 }
 
+ABSTRACT_TEXT = (
+    r"Campus service counters such as admissions desks, central libraries, medical dispensaries, and "
+    r"placement cells frequently experience communication delays when desk personnel are unfamiliar "
+    r"with sign language. Moreover, naive full-frame convolutional classifiers trained on webcam crops "
+    r"often attend to facial regions or background clutter rather than active finger articulation. "
+    r"This work presents HastaNet (SignSense AI), a browser-accessible assistive platform developed for "
+    r"Chandigarh University, Mohali. HastaNet pairs hand-first 21-keypoint MediaPipe hand localization "
+    r"with a tri-model ensemble combining TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight "
+    r"PyTorch residual convolutional network SignTinyResCNN (154,909 parameters), and dual scikit-learn "
+    r"Random Forests (120-tree 112-D spatial-edge image descriptors and 100-tree 63-D wrist-normalized "
+    r"landmarks). For transparent deployment, the platform integrates Grad-CAM spatial attention maps, "
+    r"normalized Shannon entropy gating, 2D PCA cosine nearest-neighbor inspection, a stateful LangGraph "
+    r"and LangChain orchestration hub, trilingual English/Hindi/Punjabi workflows across four campus desk "
+    r"screens, MLOps drift tracking, SHA-256 supply-chain verification, FGSM adversarial testing, a "
+    r"Placement ATS assistant, and Turnitin/Overleaf publishing tools. Evaluated on our 133-image "
+    r"5-class prototype dataset (\textit{are}, \textit{hello}, \textit{how}, \textit{world}, \textit{you}), "
+    r"MobileNetV2 achieves 100.0\% batch accuracy (99.96\% mean confidence, 42.70\% cumulative 2D PCA variance), "
+    r"while PyTorch infers in $\sim$1.2\,ms and FGSM stress tests confirm robustness up to $\varepsilon = 0.01$."
+)
 
-BIBTEX_REFERENCES = r"""@inproceedings{sandler2018mobilenetv2,
-  author={Sandler, Mark and Howard, Andrew and Zhu, Menglong and Zhmoginov, Andrey and Chen, Liang-Chieh},
-  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  title={MobileNetV2: Inverted Residuals and Linear Bottlenecks},
-  year={2018},
-  pages={4510--4520}
-}
 
-@article{zhang2020mediapipe,
-  author={Zhang, Fan and Bazarevsky, Valentin and Vakunov, Andrey and Tkachenko, Andrei and Sung, George and Chang, Chuo-Ling and Grundmann, Matthias},
-  title={MediaPipe Hands: On-device Real-time Hand Tracking},
-  journal={arXiv preprint arXiv:2006.10214},
-  year={2020}
+SHARED_LISTINGS_SETUP = r"""\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{teal!60!black}\itshape,
+  stringstyle=\color{purple!70!black}
 }
-
-@inproceedings{selvaraju2017gradcam,
-  author={Selvaraju, Ramprasaath R. and Cogswell, Michael and Das, Abhishek and Vedantam, Ramakrishna and Parikh, Devi and Batra, Dhruv},
-  booktitle={Proceedings of the IEEE International Conference on Computer Vision (ICCV)},
-  title={Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization},
-  year={2017},
-  pages={618--626}
-}
-
-@article{breiman2001random,
-  author={Breiman, Leo},
-  title={Random Forests},
-  journal={Machine Learning},
-  volume={45},
-  number={1},
-  pages={5--32},
-  year={2001},
-  publisher={Springer}
-}
-
-@inproceedings{paszke2019pytorch,
-  author={Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and Bradbury, James and Chanan, Gregory and Killeen, Trevor and Lin, Zeming and Gimelshein, Natalia and Antiga, Luca and others},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
-  title={PyTorch: An Imperative Style, High-Performance Deep Learning Library},
-  volume={32},
-  year={2019}
-}
-
-@inproceedings{abadi2016tensorflow,
-  author={Abadi, Mart{\'\i}n and Barham, Paul and Chen, Jianmin and Chen, Zhifeng and Davis, Andy and Dean, Jeffrey and Devin, Matthieu and Ghemawat, Sanjay and Irving, Geoffrey and Isard, Michael and others},
-  booktitle={USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  title={TensorFlow: A System for Large-Scale Machine Learning},
-  year={2016},
-  pages={265--283}
-}
-
-@inproceedings{goodfellow2015explaining,
-  author={Goodfellow, Ian J. and Shlens, Jonathon and Szegedy, Christian},
-  booktitle={International Conference on Learning Representations (ICLR)},
-  title={Explaining and Harnessing Adversarial Examples},
-  year={2015}
-}
-
-@article{pedregosa2011scikit,
-  author={Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and others},
-  title={Scikit-learn: Machine Learning in Python},
-  journal={Journal of Machine Learning Research},
-  volume={12},
-  pages={2825--2830},
-  year={2011}
-}
-"""
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning}"""
 
 
 def _merge_meta(meta: Dict[str, Any] = None) -> Dict[str, str]:
@@ -93,350 +69,400 @@ def _merge_meta(meta: Dict[str, Any] = None) -> Dict[str, str]:
     return merged
 
 
-def generate_ieee_paper(meta: Dict[str, Any] = None) -> str:
-    m = _merge_meta(meta)
-    return rf"""\documentclass[conference]{{IEEEtran}}
+def generate_main_ieee(meta: Dict[str, str]) -> str:
+    tpl = r"""\documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
-\usepackage{{cite}}
-\usepackage{{amsmath,amssymb,amsfonts}}
-\usepackage{{graphicx}}
-\usepackage{{textcomp}}
-\usepackage{{xcolor}}
-\usepackage{{booktabs}}
-\usepackage{{hyperref}}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
 
-\begin{{document}}
+__LISTINGS_SETUP__
 
-\title{{{m['title']}}}
+\begin{document}
 
-\author{{\IEEEauthorblockN{{{m['authors']}}}
-\IEEEauthorblockA{{\textit{{{m['department']}}} \\
-\textit{{{m['university']}}}\\
-{m['email']}}}
-}}
+\title{__TITLE__}
 
-\maketitle
-
-\begin{{abstract}}
-Campus service counters such as admissions, libraries, and placement cells frequently encounter communication delays when desk staff are unfamiliar with sign language. Full-frame vision classifiers also suffer when facial regions and background clutter distract convolutional filters from the signer's hand. This paper presents HastaNet (SignSense AI), a web-based assistive platform designed for inclusive communication at Chandigarh University, Mohali. The system combines hand-first 21-keypoint MediaPipe landmark localization with a tri-model ensemble consisting of TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight PyTorch residual network SignTinyResCNN (154,909 parameters), and a scikit-learn Random Forest classifier. To ensure transparent and reliable deployment, HastaNet integrates Grad-CAM spatial attention, 2D PCA latent-space neighbor retrieval, a stateful LangGraph and LangChain agentic layer, trilingual English/Hindi/Punjabi campus workflows, MLOps drift monitoring, and adversarial security checks including FGSM stress-testing and prompt-injection filtering. On our 5-class campus prototype dataset (133 training images across are, hello, how, world, and you), the platform achieves 100.0\% batch evaluation accuracy and 96.7\%--100.0\% tri-model consensus on held-out test samples while running live in browser-accessible Flask and Gunicorn services.
-\end{{abstract}}
-
-\begin{{IEEEkeywords}}
-Sign Language Recognition, Hand Localization, MobileNetV2, PyTorch, Random Forest, Explainable AI, Grad-CAM, LangGraph, Assistive Technology
-\end{{IEEEkeywords}}
-
-\section{{Introduction}}
-Everyday university interactions at admissions desks, central libraries, medical dispensaries, and placement offices depend on rapid two-way dialogue. When deaf or hard-of-hearing students visit campus desks without an immediate interpreter, routine requests become slow and stressful. Rather than replacing human sign language interpreters, lightweight browser AI can bridge initial desk queries and empower independent student access.
-
-Early prototypes trained directly on webcam crops revealed a common computer-vision pitfall: full-frame convolutional classifiers can attend to the speaker's face or clothing instead of the active hand gesture. HastaNet addresses this directly by pairing browser-side MediaPipe hand tracking~\cite{{zhang2020mediapipe}} with a dynamic hand-locked Region of Interest (ROI), plus touch-draggable ROI placement and an interactive Touch Sign Pad fallback.
-
-Our core contributions are:
-\begin{{enumerate}}
-    \item A \textbf{{hand-first, tri-model recognition pipeline}} combining TensorFlow MobileNetV2~\cite{{sandler2018mobilenetv2,abadi2016tensorflow}}, PyTorch SignTinyResCNN~\cite{{paszke2019pytorch}}, and scikit-learn Random Forest~\cite{{breiman2001random,pedregosa2011scikit}} classifiers with 4$\times$ Test-Time Augmentation (TTA) and temporal smoothing.
-    \item \textbf{{Multi-modal Explainable AI (XAI)}} uniting Grad-CAM~\cite{{selvaraju2017gradcam}} heatmaps, Shannon-entropy uncertainty gates, and 2D PCA cosine nearest-neighbor visualization.
-    \item \textbf{{Four inclusive campus screens}} (Sign-to-Text in English/Hindi/Punjabi, Tap-to-Talk cards, Staff Reply with visual sign playback, and Learn Signs) plus a consent-based ``Wrong Sign?'' retraining loop and a Placement ATS \& Mock Interview module.
-    \item \textbf{{Production MLOps, Cybersecurity, and Agentic Automation}} via LangGraph, LangChain, n8n webhooks, SHA-256 supply-chain verification, prompt firewalls, and FGSM~\cite{{goodfellow2015explaining}} robustness testing.
-\end{{enumerate}}
-
-\section{{Related Work}}
-Convolutional neural networks such as MobileNetV2~\cite{{sandler2018mobilenetv2}} provide favorable accuracy-to-latency ratios through inverted residuals and depthwise separable convolutions. Skeleton-based pipelines such as MediaPipe Hands~\cite{{zhang2020mediapipe}} extract 21 3D landmarks per frame, enabling compact classical models like Random Forests~\cite{{breiman2001random}} to separate static hand postures cleanly. Explainability techniques including Grad-CAM~\cite{{selvaraju2017gradcam}} visualize spatial saliency in final convolutional layers, while Goodfellow et al.~\cite{{goodfellow2015explaining}} introduced the Fast Gradient Sign Method (FGSM) to evaluate neural resilience against bounded perturbations. HastaNet unifies these strands inside a single operational university help-desk web platform.
-
-\section{{System Architecture and Methodology}}
-
-\subsection{{Hand-First Detection and Tri-Model Vision}}
-During live webcam inference, browser MediaPipe Hands locates 21 landmarks, computes the hand centroid, and snaps the $224\times224$ ROI onto the hand so facial features do not dominate predictions. The cropped RGB tensor is evaluated across three complementary models:
-\begin{{itemize}}
-    \item \textbf{{TensorFlow MobileNetV2}}: Transfer-learned backbone frozen up to \texttt{{out\_relu}} ($7\times7\times1280$), followed by Global Average Pooling, a 64-unit ReLU dense layer, and softmax output (2,340,293 total parameters; 82,309 trainable).
-    \item \textbf{{PyTorch SignTinyResCNN}}: A compact residual CNN operating on $64\times64$ RGB inputs with two residual blocks, BatchNorm, adaptive average pooling, and dropout (154,909 parameters).
-    \item \textbf{{scikit-learn Random Forest}}: Trained both on 144-D spatial RGB/edge-histogram image descriptors (120 trees) and normalized 63-D MediaPipe landmark vectors (100 trees).
-\end{{itemize}}
-
-\subsection{{Explainability, Uncertainty, and Agentic NLU}}
-For any predicted class $c$, Grad-CAM computes channel weights $\alpha_k^c = \frac{{1}}{{Z}}\sum_i\sum_j \frac{{\partial y^c}}{{\partial A_{{ij}}^k}}$ over the \texttt{{out\_relu}} activation map $A^k$. Normalized Shannon entropy quantifies uncertainty, while 1,280-D bottleneck embeddings are projected into 2D via PCA for nearest-neighbor inspection. Stabilized sign tokens pass to a LangGraph \texttt{{StateGraph}} that routes uncertain outputs to a Disambiguation Agent and verified sequences to a LangChain semantic agent for tone adaptation, trilingual translation, and optional n8n webhook dispatch.
-
-\subsection{{MLOps, Cybersecurity, and Academic Integrity}}
-An MLOps tracker logs $p_{{50}}$/$p_{{95}}$ inference latencies and monitors RGB statistical z-score drift against the training baseline. A security layer enforces SHA-256 artifact checks, scans text prompts for injection/XSS/SQLi payloads, and exposes interactive PyTorch FGSM stress-testing. Additionally, an Academic Integrity module computes Turnitin-style TF-IDF/n-gram similarity and AI-style burstiness metrics alongside an academic paraphraser.
-
-\section{{Experimental Results}}
-Table~\ref{{tab:models}} summarizes the deployed vision models evaluated on our 133-image prototype dataset (24 \textit{{are}}, 20 \textit{{hello}}, 26 \textit{{how}}, 37 \textit{{world}}, 26 \textit{{you}}) and held-out test inputs.
-
-\begin{{table}}[htbp]
-\caption{{Model Specifications and Observed Verification Results}}
-\centering
-\begin{{tabular}}{{@{{}}lccc@{{}}}}
-\toprule
-\textbf{{Model}} & \textbf{{Input}} & \textbf{{Params}} & \textbf{{Sample Acc.}} \\
-\midrule
-TF MobileNetV2 & $224\times224$ & 2,340,293 & 99.9\%--100.0\% \\
-PyTorch SignTinyResCNN & $64\times64$ & 154,909 & 98.1\%--99.4\% \\
-Random Forest (Image) & 144-D & 120 trees & 96.7\% \\
-\bottomrule
-\end{{tabular}}
-\label{{tab:models}}
-\end{{table}}
-
-Batch evaluation across all 133 dataset images achieved 100.0\% classification accuracy across the $5\times5$ confusion matrix, with PCA components capturing 31.5\% and 11.2\% variance respectively. Under FGSM adversarial testing ($\epsilon = 0.04$), clean \textit{{hello}} confidence (99.4\%) shifted to \textit{{how}} (94.7\%), confirming the diagnostic value of the built-in robustness monitor.
-
-\section{{Conclusion and Future Work}}
-HastaNet demonstrates how hand-first localization, multi-framework deep learning, explainable AI, and LangGraph automation can transform a 5-sign prototype into an inclusive Chandigarh University campus help desk and placement companion. Future work expands the vocabulary to 15--20 continuous dynamic campus signs collected across diverse lighting and student cohorts, alongside multi-signer pilot testing at university service counters.
-
-\bibliographystyle{{IEEEtran}}
-\bibliography{{references}}
-
-\end{{document}}
-"""
-
-
-def generate_springer_paper(meta: Dict[str, Any] = None) -> str:
-    m = _merge_meta(meta)
-    return rf"""\documentclass[runningheads]{{llncs}}
-\usepackage{{graphicx}}
-\usepackage{{amsmath,amssymb}}
-\usepackage{{booktabs}}
-\usepackage{{hyperref}}
-
-\begin{{document}}
-
-\title{{{m['title']}}}
-\titlerunning{{HastaNet: Inclusive AI Sign Intelligence}}
-
-\author{{{m['authors']}}}
-\authorrunning{{A. K. Dhillon}}
-
-\institute{{{m['department']}, {m['university']}\\
-\email{{{m['email']}}}\\
-\url{{{m['github_url']}}}}}
+\author{\IEEEauthorblockN{__AUTHORS__}
+\IEEEauthorblockA{\textit{__DEPARTMENT__} \\
+\textit{__UNIVERSITY__}\\
+__EMAIL__ \;|\; \url{__GITHUB_URL__}}
+}
 
 \maketitle
 
-\begin{{abstract}}
-We present HastaNet, an accessible machine-learning web system piloted for campus help-desk and career-cell communication at Chandigarh University, Mohali. Because naive convolutional classifiers trained on webcam frames often focus on faces rather than hand postures, HastaNet introduces a hand-first MediaPipe 21-keypoint pipeline that isolates the hand region before invoking a tri-model ensemble of TensorFlow MobileNetV2, PyTorch SignTinyResCNN, and scikit-learn Random Forest classifiers. Beyond recognition, the platform offers Grad-CAM visual saliency, 2D PCA latent-space inspection, trilingual (English, Hindi, Punjabi) output with speech synthesis, LangGraph multi-agent reasoning, MLOps drift tracking, and FGSM adversarial robustness verification. Experiments on the 5-class sign dataset yield 100.0\% evaluation accuracy and high cross-framework consensus, providing a practical foundation for expanding toward 15--20 campus signs.
-\keywords{{Sign Language Recognition \and MediaPipe \and Random Forest \and Explainable AI \and LangGraph \and Assistive Computing.}}
-\end{{abstract}}
+\begin{abstract}
+__ABSTRACT__
+\end{abstract}
 
-\section{{Introduction}}
-Effective communication at university admissions, library, and placement desks is vital for student independence. When staff lack sign-language fluency, deaf and hard-of-hearing students experience avoidable delays. HastaNet is designed to assist human interpreters rather than replace them, offering fast bi-directional translation, touch-friendly fallback cards, and a consent-driven retraining loop.
+\begin{IEEEkeywords}
+Sign Language Recognition, MediaPipe Hands, MobileNetV2, PyTorch, Random Forest, Explainable AI, Grad-CAM, LangGraph, FGSM, Assistive Technology
+\end{IEEEkeywords}
 
-\section{{Proposed Architecture}}
-HastaNet integrates five coordinated layers inside a modular Flask/Gunicorn architecture:
-\begin{{enumerate}}
-    \item \textbf{{Hand-First Perception Layer}}: Browser MediaPipe Hands~\cite{{zhang2020mediapipe}} locates 21 landmarks, anchors the capture ROI onto the hand, and passes normalized 63-D geometry to a scikit-learn Random Forest~\cite{{breiman2001random}} alongside cropped RGB frames to MobileNetV2~\cite{{sandler2018mobilenetv2}} and PyTorch SignTinyResCNN~\cite{{paszke2019pytorch}}.
-    \item \textbf{{Explainability Layer}}: Grad-CAM~\cite{{selvaraju2017gradcam}} overlays highlight spatial attention, while 1,280-D bottleneck embeddings are projected into 2D via PCA for cosine nearest-neighbor comparison.
-    \item \textbf{{Inclusive Campus & Placement Layer}}: Four desk screens (Sign-to-Text, Tap-to-Talk, Staff Reply, Learn Signs) plus a Placement ATS Matcher and Mock Interview Coach.
-    \item \textbf{{Agentic & Automation Layer}}: A LangGraph \texttt{{StateGraph}} and LangChain pipeline performs disambiguation routing, tone adaptation, and n8n webhook dispatch.
-    \item \textbf{{MLOps & Security Layer}}: Monitors $p_{{50}}$/$p_{{95}}$ latency, RGB drift, SHA-256 artifact integrity, prompt-injection filtering, and PyTorch FGSM~\cite{{goodfellow2015explaining}} stress tests.
-\end{{enumerate}}
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_system_architecture}
+\input{sections/04_methodology_vision_xai}
+\input{sections/05_agentic_mlops_security}
+\input{sections/06_experimental_results}
+\input{sections/07_conclusion_future_work}
+\appendix
+\input{sections/08_appendix_code}
 
-\section{{Evaluation and Discussion}}
-Table~\ref{{tab:springer_eval}} reports observed specifications and accuracy across the active vocabulary (\textit{{are}}, \textit{{hello}}, \textit{{how}}, \textit{{world}}, \textit{{you}}).
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
-\begin{{table}}[htbp]
-\caption{{Tri-Model Architecture Comparison in HastaNet.}}
-\label{{tab:springer_eval}}
-\centering
-\begin{{tabular}}{{llll}}
-\hline
-\textbf{{Framework}} & \textbf{{Architecture}} & \textbf{{Parameters}} & \textbf{{Observed Result}} \\
-\hline
-TensorFlow~\cite{{abadi2016tensorflow}} & MobileNetV2 Head & 2,340,293 & 100.0\% dataset eval \\
-PyTorch~\cite{{paszke2019pytorch}} & SignTinyResCNN & 154,909 & 98.1\% val / 99.4\% test \\
-scikit-learn~\cite{{pedregosa2011scikit}} & RandomForest & 120 trees & 96.7\% test confidence \\
-\hline
-\end{{tabular}}
-\end{{table}}
-
-\section{{Conclusion}}
-HastaNet bridges campus accessibility gaps through hand-first tracking, multi-model consensus, trilingual interaction, and robust MLOps governance. Future stages will incorporate dynamic sequence signs and multi-department campus pilots.
-
-\bibliographystyle{{splncs04}}
-\bibliography{{references}}
-
-\end{{document}}
+\end{document}
 """
+    return apply_meta(
+        tpl.replace("__LISTINGS_SETUP__", SHARED_LISTINGS_SETUP).replace("__ABSTRACT__", ABSTRACT_TEXT),
+        meta,
+    )
 
 
-def generate_synopsis(meta: Dict[str, Any] = None) -> str:
-    m = _merge_meta(meta)
-    return rf"""\documentclass[12pt,a4paper]{{article}}
-\usepackage[margin=1in]{{geometry}}
-\usepackage{{booktabs}}
-\usepackage{{hyperref}}
+def generate_main_springer(meta: Dict[str, str]) -> str:
+    tpl = r"""\newif\ifsprinllncs
+\IfFileExists{llncs.cls}{%
+  \sprinllncstrue
+  \documentclass[runningheads]{llncs}
+}{%
+  \sprinllncsfalse
+  \documentclass[11pt,a4paper]{article}
+  \usepackage[margin=0.95in]{geometry}
+  \providecommand{\keywords}[1]{\par\smallskip\noindent\textbf{Keywords:} #1}
+}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
 
-\begin{{document}}
+__LISTINGS_SETUP__
 
-\begin{{center}}
-    \Large\textbf{{PROJECT SYNOPSIS}}\\[0.4cm]
-    \LARGE\textbf{{{m['title']}}}\\[0.4cm]
-    \normalsize Submitted in partial fulfillment of the requirements for the Degree of Bachelor of Engineering\\[0.3cm]
-    \textbf{{Submitted by:}} {m['authors']} ({m['uid']}) \\
-    \textbf{{Department:}} {m['department']} \\
-    \textbf{{University:}} {m['university']} \\
-    \textbf{{Repository:}} \url{{{m['github_url']}}}
-\end{{center}}
+\begin{document}
+
+\title{__TITLE__}
+\ifsprinllncs
+  \titlerunning{HastaNet: Inclusive Campus Sign Intelligence}
+  \author{__AUTHORS__}
+  \authorrunning{__AUTHORS__}
+  \institute{__DEPARTMENT__, __UNIVERSITY__\\
+  \email{__EMAIL__}\\
+  \url{__GITHUB_URL__}}
+\else
+  \author{__AUTHORS__ \\ \small __DEPARTMENT__, __UNIVERSITY__ \\ \small \texttt{__EMAIL__} \;|\; \url{__GITHUB_URL__}}
+  \date{}
+\fi
+
+\maketitle
+
+\begin{abstract}
+__ABSTRACT__
+\keywords{Sign Language Recognition \and MediaPipe Hands \and MobileNetV2 \and Random Forest \and Explainable AI \and LangGraph \and Assistive Computing.}
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_system_architecture}
+\input{sections/04_methodology_vision_xai}
+\input{sections/05_agentic_mlops_security}
+\input{sections/06_experimental_results}
+\input{sections/07_conclusion_future_work}
+\appendix
+\input{sections/08_appendix_code}
+
+\ifsprinllncs
+  \bibliographystyle{splncs04}
+\else
+  \bibliographystyle{IEEEtran}
+\fi
+\bibliography{references}
+
+\end{document}
+"""
+    return apply_meta(
+        tpl.replace("__LISTINGS_SETUP__", SHARED_LISTINGS_SETUP).replace("__ABSTRACT__", ABSTRACT_TEXT),
+        meta,
+    )
+
+
+def generate_main_synopsis(meta: Dict[str, str]) -> str:
+    tpl = r"""\documentclass[12pt,a4paper]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+__LISTINGS_SETUP__
+
+\begin{document}
+
+\begin{center}
+    {\Large\textbf{PROJECT SYNOPSIS}}\\[0.35cm]
+    {\LARGE\textbf{__TITLE__}}\\[0.35cm]
+    {\normalsize Submitted in partial fulfillment of the requirements for the Degree of Bachelor of Engineering in Computer Science \& Engineering}\\[0.3cm]
+    \textbf{Submitted by:} __AUTHORS__ (__UID__) \\
+    \textbf{Department:} __DEPARTMENT__ \\
+    \textbf{University:} __UNIVERSITY__ \\
+    \textbf{Supervisor:} __SUPERVISOR__ \;|\; \textbf{Email:} __EMAIL__ \\
+    \textbf{Repository:} \url{__GITHUB_URL__}
+\end{center}
 
 \hrule
-\vspace{{0.4cm}}
+\vspace{0.35cm}
 
-\section{{Problem Statement}}
-Routine campus queries at university admissions, library, medical, and placement desks become slow and stressful when staff do not know sign language. Moreover, naive full-frame camera classifiers frequently attend to the signer's face or background instead of the hand gesture itself.
-
-\section{{Objectives}}
-\begin{{itemize}}
-    \item Detect and lock onto the hand first using 21-point MediaPipe landmarks before sign classification.
-    \item Combine TensorFlow MobileNetV2, PyTorch SignTinyResCNN, and scikit-learn Random Forest models for robust real-time recognition.
-    \item Provide four accessible campus screens (Sign-to-Text in English/Hindi/Punjabi, Tap-to-Talk cards, Staff Reply with sign playback, and Learn Signs) plus a CU Placement ATS \& Mock Interview assistant.
-    \item Ensure transparency, safety, and maintainability through Grad-CAM XAI, LangGraph/n8n automation, MLOps drift tracking, and cybersecurity guards.
-\end{{itemize}}
-
-\section{{Proposed Methodology}}
-\begin{{enumerate}}
-    \item \textbf{{Capture \& Hand Localization}}: Browser webcam (or Touch Sign Pad) captures frames; MediaPipe extracts 21 hand keypoints and crops around the hand ROI.
-    \item \textbf{{Multi-Model Classification}}: Cropped images and landmark vectors are classified by TensorFlow MobileNetV2, PyTorch SignTinyResCNN, and scikit-learn Random Forest.
-    \item \textbf{{Agentic & Trilingual Output}}: Stabilized signs pass through LangGraph/LangChain to form polished English, Hindi, and Punjabi responses with browser speech synthesis.
-    \item \textbf{{Continuous Improvement}}: A consent-based ``Wrong Sign?'' button saves corrected samples for live transfer-learning retraining.
-\end{{enumerate}}
-
-\section{{6-Month Implementation Plan}}
-\begin{{table}}[h]
-\centering
-\begin{{tabular}}{{cl}}
-\toprule
-\textbf{{Month}} & \textbf{{Planned Activity}} \\
-\midrule
-1 & Requirement study with campus users; select 15--20 campus signs and consent plan \\
-2 & Collect multi-signer hand samples across varied lighting \\
-3 & Train and benchmark MediaPipe + Random Forest, TensorFlow, and PyTorch models \\
-4 & Build the four Campus Desk screens, Placement ATS, and XAI/MLOps dashboards \\
-5 & Pilot deployment at a Chandigarh University help desk \\
-6 & Refine from feedback, prepare IEEE/Springer documentation, and present \\
-\bottomrule
-\end{{tabular}}
-\end{{table}}
-
-\section{{Expected Outcomes}}
-An inclusive, browser-accessible AI help desk that enables independent communication for students, helps staff learn common campus signs, assists sign language interpreters without replacing them, and provides a reproducible MLOps and academic research baseline.
-
-\end{{document}}
-"""
-
-
-def generate_full_report(meta: Dict[str, Any] = None) -> str:
-    m = _merge_meta(meta)
-    return rf"""\documentclass[12pt,a4paper]{{report}}
-\usepackage[margin=1in]{{geometry}}
-\usepackage{{booktabs}}
-\usepackage{{amsmath}}
-\usepackage{{hyperref}}
-
-\begin{{document}}
-
-\begin{{titlepage}}
-    \centering
-    \vspace*{{1.5cm}}
-    {{\LARGE\textbf{{{m['university']}}}\par}}
-    \vspace{{0.8cm}}
-    {{\Large PROJECT REPORT\par}}
-    \vspace{{1.2cm}}
-    {{\huge\textbf{{{m['title']}}}\par}}
-    \vspace{{1.5cm}}
-    {{\large Submitted by: \textbf{{{m['authors']}}}\par}}
-    {{\normalsize {m['uid']} \\ {m['department']}\par}}
-    \vspace{{1cm}}
-    {{\normalsize Supervisor: {m['supervisor']}\par}}
-    \vfill
-    {{\small Source Code: \url{{{m['github_url']}}}\par}}
-\end{{titlepage}}
+\begin{abstract}
+__ABSTRACT__
+\end{abstract}
 
 \tableofcontents
+\newpage
 
-\begin{{abstract}}
-HastaNet (SignSense AI) is a full-stack machine learning and agentic AI platform built to make university service desks and placement cells at Chandigarh University, Mohali more accessible. Starting from a 5-class sign recognition prototype (\textit{{are}}, \textit{{hello}}, \textit{{how}}, \textit{{world}}, \textit{{you}}), the system evolves into a comprehensive platform featuring MediaPipe hand-first localization, TensorFlow MobileNetV2, PyTorch SignTinyResCNN, scikit-learn Random Forest, Grad-CAM explainability, LangGraph/LangChain agents, n8n workflow automation, MLOps drift monitoring, cybersecurity defenses, a CU Placement ATS suite, and an academic plagiarism/AI checker.
-\end{{abstract}}
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_system_architecture}
+\input{sections/04_methodology_vision_xai}
+\input{sections/05_agentic_mlops_security}
+\input{sections/06_experimental_results}
+\input{sections/synopsis_extra}
+\input{sections/07_conclusion_future_work}
 
-\chapter{{Introduction}}
-\section{{Background and Motivation}}
-Communication barriers at university administrative desks disproportionately affect deaf and hard-of-hearing students. HastaNet serves as an always-available digital aid at admissions, library, and placement counters while complementing professional human interpreters.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
-\section{{Limitations of Initial Prototypes}}
-During early testing of the baseline MobileNetV2 classifier, Grad-CAM visualizations revealed that full-frame webcam crops allowed background faces to influence predictions. This motivated integrating hand-first MediaPipe localization and touch-guided ROI cropping.
-
-\chapter{{System Design and AI Architecture}}
-\section{{Vision and Landmark Pipeline}}
-Three complementary models operate over the same campus vocabulary:
-\begin{{itemize}}
-    \item \textbf{{TensorFlow MobileNetV2}}: 2,340,293 parameters, $224\times224\times3$ input, trained with global average pooling and softmax output~\cite{{sandler2018mobilenetv2}}.
-    \item \textbf{{PyTorch SignTinyResCNN}}: 154,909 parameters, $64\times64\times3$ input with residual skip connections~\cite{{paszke2019pytorch}}.
-    \item \textbf{{scikit-learn Random Forest}}: 120-tree image feature classifier and 100-tree 63-D landmark classifier~\cite{{breiman2001random}}.
-\end{{itemize}}
-
-\section{{Campus Desk, Placement Cell, and Academic Tools}}
-HastaNet organizes user workflows into dedicated studio workspaces covering trilingual Sign-to-Text (English, Hindi, Punjabi), 15 Tap-to-Talk campus cards, Staff Reply visual playback, Learn Signs practice, a Chandigarh University Placement ATS \& Mock Interview coach, and a Turnitin-style research paper checker.
-
-\section{{Agentic Orchestration, MLOps, and Cybersecurity}}
-A stateful LangGraph \texttt{{StateGraph}} coordinates confidence routing, disambiguation advice, LangChain generative responses, and n8n webhook alerts. An MLOps module tracks $p_{{50}}$/$p_{{95}}$ latency and RGB drift, while the cybersecurity guard enforces SHA-256 artifact integrity, prompt-injection filtering, and PyTorch FGSM~\cite{{goodfellow2015explaining}} adversarial testing.
-
-\chapter{{Experimental Evaluation}}
-Batch evaluation over all 133 images in \texttt{{pro1/dataset/}} yielded 100.0\% dataset accuracy, while held-out sample \texttt{{6.jpg}} achieved 100.0\% (TensorFlow), 98.6\% (PyTorch), and 96.7\% (Random Forest) consensus. Principal Component Analysis over 1,280-D embeddings captured 31.5\% and 11.2\% variance across the top two axes.
-
-\chapter{{Conclusion and Future Roadmap}}
-HastaNet establishes a practical blueprint for inclusive university AI. Future milestones focus on expanding the dataset to 15--20 dynamic campus signs and running supervised pilot trials at Chandigarh University help desks.
-
-\bibliographystyle{{IEEEtran}}
-\bibliography{{references}}
-
-\end{{document}}
+\end{document}
 """
+    return apply_meta(
+        tpl.replace("__LISTINGS_SETUP__", SHARED_LISTINGS_SETUP).replace("__ABSTRACT__", ABSTRACT_TEXT),
+        meta,
+    )
+
+
+def generate_main_report(meta: Dict[str, str]) -> str:
+    tpl = r"""\documentclass[12pt,a4paper]{report}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+__LISTINGS_SETUP__
+
+\begin{document}
+
+__FRONTMATTER__
+
+\begin{abstract}
+__ABSTRACT__
+\end{abstract}
+
+\chapter{Problem Context and Research Motivation}
+\input{sections/01_introduction}
+
+\chapter{Literature Survey}
+\input{sections/02_literature_review}
+
+\chapter{System Architecture and API Engineering}
+\input{sections/03_system_architecture}
+
+\chapter{Hand-First Vision, Tri-Model Ensemble, and Explainability}
+\input{sections/04_methodology_vision_xai}
+
+\chapter{Agentic AI, MLOps, Cybersecurity, Placement, and Overleaf Publishing}
+\input{sections/05_agentic_mlops_security}
+
+\chapter{Experimental Evaluation and Results}
+\input{sections/06_experimental_results}
+
+\chapter{Conclusion and Campus Deployment Roadmap}
+\input{sections/07_conclusion_future_work}
+
+\appendix
+\chapter{Synchronized Full-Project Source Code}
+\input{sections/08_appendix_code}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+"""
+    return apply_meta(
+        tpl.replace("__LISTINGS_SETUP__", SHARED_LISTINGS_SETUP)
+        .replace("__FRONTMATTER__", REPORT_FRONTMATTER)
+        .replace("__ABSTRACT__", ABSTRACT_TEXT),
+        meta,
+    )
+
+
+def build_standalone_tex(main_tex: str, sections: Dict[str, str]) -> str:
+    """Inline \\input{sections/...} and embed references.bib so 1-click Overleaf POST compiles cleanly."""
+    result = main_tex
+    for rel_path, content in sections.items():
+        stem = rel_path[:-4] if rel_path.endswith(".tex") else rel_path
+        clean_content = re.sub(
+            r"\\lstinputlisting\[.*?\]\{[^}]+\}",
+            r"\\noindent\\textit{[Full file available inside the Overleaf multi-file ZIP / GitHub repository under \\texttt{code/}.]}",
+            content,
+            flags=re.DOTALL,
+        )
+        result = result.replace(f"\\input{{{stem}}}", clean_content).replace(f"\\input{{{rel_path}}}", clean_content)
+
+    bib_block = (
+        "\\begin{filecontents*}{references.bib}\n"
+        + BIBTEX_REFERENCES.strip()
+        + "\n\\end{filecontents*}\n\n"
+    )
+    return bib_block + result
 
 
 class OverleafEngine:
-    """Generates IEEE, Springer LNCS, Synopsis, and Project Report LaTeX bundles for Overleaf."""
+    """Manages modular Overleaf LaTeX papers, synchronized project code, and ZIP bundles."""
 
-    def __init__(self, overleaf_dir: Path):
+    CODE_FILES: List[str] = [
+        "app.py",
+        "ml_engine.py",
+        "pytorch_engine.py",
+        "hastanet_engine.py",
+        "agentic_graph.py",
+        "nlu_engine.py",
+        "mlops_engine.py",
+        "cyber_engine.py",
+        "n8n_bridge.py",
+        "academic_engine.py",
+        "placement_engine.py",
+        "overleaf_engine.py",
+        "overleaf_sections.py",
+        "requirements.txt",
+        "templates/index.html",
+        "static/script.js",
+        "static/style.css",
+        "n8n_workflows/signsense_n8n_workflow.json",
+    ]
+
+    def __init__(self, overleaf_dir: Path, project_code_dir: Path = None):
         self.overleaf_dir = overleaf_dir
+        self.project_code_dir = project_code_dir or (overleaf_dir.parent / "UI_Sign_project")
         self.overleaf_dir.mkdir(parents=True, exist_ok=True)
         self.sync_static_files()
 
     def generate_all(self, meta: Dict[str, Any] = None) -> Dict[str, str]:
-        return {
-            "ieee": generate_ieee_paper(meta),
-            "springer": generate_springer_paper(meta),
-            "synopsis": generate_synopsis(meta),
-            "report": generate_full_report(meta),
-            "references": BIBTEX_REFERENCES,
+        m = _merge_meta(meta)
+        sections = get_sections_dict(m)
+        mains = {
+            "ieee": generate_main_ieee(m),
+            "springer": generate_main_springer(m),
+            "synopsis": generate_main_synopsis(m),
+            "report": generate_main_report(m),
         }
+        docs: Dict[str, str] = {
+            "ieee": build_standalone_tex(mains["ieee"], sections),
+            "springer": build_standalone_tex(mains["springer"], sections),
+            "synopsis": build_standalone_tex(mains["synopsis"], sections),
+            "report": build_standalone_tex(mains["report"], sections),
+            "references": BIBTEX_REFERENCES,
+            "readme": README_OVERLEAF,
+            "main_ieee": mains["ieee"],
+            "main_springer": mains["springer"],
+            "main_synopsis": mains["synopsis"],
+            "main_report": mains["report"],
+        }
+        for rel_path, content in sections.items():
+            docs[rel_path] = content
+        return docs
+
+    def list_code_files(self) -> Dict[str, str]:
+        out: Dict[str, str] = {}
+        for rel in self.CODE_FILES:
+            src = self.project_code_dir / rel
+            if src.is_file():
+                out[f"code/{rel}"] = src.read_text(encoding="utf-8", errors="replace")
+        return out
+
+    def sync_code_directory(self) -> List[str]:
+        code_root = self.overleaf_dir / "code"
+        synced: List[str] = []
+        for rel in self.CODE_FILES:
+            src = self.project_code_dir / rel
+            if src.is_file():
+                dst = code_root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                synced.append(f"code/{rel}")
+        return synced
 
     def sync_static_files(self, meta: Dict[str, Any] = None) -> Dict[str, str]:
-        docs = self.generate_all(meta)
-        mapping = {
-            "ieee_paper.tex": docs["ieee"],
-            "springer_lncs_paper.tex": docs["springer"],
-            "synopsis.tex": docs["synopsis"],
-            "project_report.tex": docs["report"],
-            "references.bib": docs["references"],
+        m = _merge_meta(meta)
+        sections = get_sections_dict(m)
+        written: Dict[str, str] = {}
+
+        top_files = {
+            "main_ieee.tex": generate_main_ieee(m),
+            "main_springer.tex": generate_main_springer(m),
+            "main_synopsis.tex": generate_main_synopsis(m),
+            "main_report.tex": generate_main_report(m),
+            "references.bib": BIBTEX_REFERENCES,
+            "README_OVERLEAF.md": README_OVERLEAF,
         }
-        for filename, content in mapping.items():
-            (self.overleaf_dir / filename).write_text(content, encoding="utf-8")
-        return mapping
+        # Clean legacy single-file drafts if present so Overleaf directory stays cleanly modular
+        for legacy in ("ieee_paper.tex", "springer_lncs_paper.tex", "synopsis.tex", "project_report.tex"):
+            lp = self.overleaf_dir / legacy
+            if lp.is_file():
+                lp.unlink()
+
+        for filename, content in {**top_files, **sections}.items():
+            target = self.overleaf_dir / filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            written[filename] = content
+
+        self.sync_code_directory()
+
+        # Also refresh the complete multi-file Overleaf bundle for GitHub raw snip_uri launch
+        bundle_path = self.overleaf_dir / "HastaNet_Overleaf_Complete.zip"
+        bundle_path.write_bytes(self.build_zip_bundle("all", m))
+        return written
 
     def build_zip_bundle(self, doc_type: str, meta: Dict[str, Any] = None) -> bytes:
-        docs = self.generate_all(meta)
-        tex_name_map = {
-            "ieee": "main.tex",
-            "springer": "main.tex",
-            "synopsis": "main.tex",
-            "report": "main.tex",
+        m = _merge_meta(meta)
+        sections = get_sections_dict(m)
+        mains = {
+            "ieee": generate_main_ieee(m),
+            "springer": generate_main_springer(m),
+            "synopsis": generate_main_synopsis(m),
+            "report": generate_main_report(m),
         }
-        if doc_type not in docs and doc_type != "all":
+        if doc_type not in mains and doc_type != "all":
             raise ValueError(f"Unknown LaTeX template: {doc_type}")
 
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             if doc_type == "all":
-                zf.writestr("ieee_paper.tex", docs["ieee"])
-                zf.writestr("springer_lncs_paper.tex", docs["springer"])
-                zf.writestr("synopsis.tex", docs["synopsis"])
-                zf.writestr("project_report.tex", docs["report"])
+                zf.writestr("main_ieee.tex", mains["ieee"])
+                zf.writestr("main_springer.tex", mains["springer"])
+                zf.writestr("main_synopsis.tex", mains["synopsis"])
+                zf.writestr("main_report.tex", mains["report"])
             else:
-                zf.writestr(tex_name_map[doc_type], docs[doc_type])
-            zf.writestr("references.bib", docs["references"])
+                zf.writestr("main.tex", mains[doc_type])
+            for rel_path, sec_tex in sections.items():
+                zf.writestr(rel_path, sec_tex)
+            zf.writestr("references.bib", BIBTEX_REFERENCES)
+            zf.writestr("README_OVERLEAF.md", README_OVERLEAF)
+            for code_rel, code_text in self.list_code_files().items():
+                zf.writestr(code_rel, code_text)
         return buf.getvalue()
