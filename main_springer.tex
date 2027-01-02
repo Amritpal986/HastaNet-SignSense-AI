@@ -1,0 +1,72 @@
+\newif\ifsprinllncs
+\IfFileExists{llncs.cls}{%
+  \sprinllncstrue
+  \documentclass[runningheads]{llncs}
+}{%
+  \sprinllncsfalse
+  \documentclass[11pt,a4paper]{article}
+  \usepackage[margin=0.95in]{geometry}
+  \providecommand{\keywords}[1]{\par\smallskip\noindent\textbf{Keywords:} #1}
+}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{teal!60!black}\itshape,
+  stringstyle=\color{purple!70!black}
+}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+
+\title{HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence}
+\ifsprinllncs
+  \titlerunning{HastaNet: Inclusive Campus Sign Intelligence}
+  \author{Amritpal Kaur Dhillon}
+  \authorrunning{Amritpal Kaur Dhillon}
+  \institute{Department of Computer Science and Engineering, Chandigarh University, Gharuan, Mohali, Punjab, India\\
+  \email{amritpal@cumail.in}\\
+  \url{https://github.com/Amritpal986/HastaNet-SignSense-AI}}
+\else
+  \author{Amritpal Kaur Dhillon \\ \small Department of Computer Science and Engineering, Chandigarh University, Gharuan, Mohali, Punjab, India \\ \small \texttt{amritpal@cumail.in} \;|\; \url{https://github.com/Amritpal986/HastaNet-SignSense-AI}}
+  \date{}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Campus service counters such as admissions desks, central libraries, medical dispensaries, and placement cells frequently experience communication delays when desk personnel are unfamiliar with sign language. Moreover, naive full-frame convolutional classifiers trained on webcam crops often attend to facial regions or background clutter rather than active finger articulation. This work presents HastaNet (SignSense AI), a browser-accessible assistive platform developed for Chandigarh University, Mohali. HastaNet pairs hand-first 21-keypoint MediaPipe hand localization with a tri-model ensemble combining TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight PyTorch residual convolutional network SignTinyResCNN (154,909 parameters), and dual scikit-learn Random Forests (120-tree 112-D spatial-edge image descriptors and 100-tree 63-D wrist-normalized landmarks). For transparent deployment, the platform integrates Grad-CAM spatial attention maps, normalized Shannon entropy gating, 2D PCA cosine nearest-neighbor inspection, a stateful LangGraph and LangChain orchestration hub, trilingual English/Hindi/Punjabi workflows across four campus desk screens, MLOps drift tracking, SHA-256 supply-chain verification, FGSM adversarial testing, a Placement ATS assistant, and Turnitin/Overleaf publishing tools. Evaluated on our 133-image 5-class prototype dataset (\textit{are}, \textit{hello}, \textit{how}, \textit{world}, \textit{you}), MobileNetV2 achieves 100.0\% batch accuracy (99.96\% mean confidence, 42.70\% cumulative 2D PCA variance), while PyTorch infers in $\sim$1.2\,ms and FGSM stress tests confirm robustness up to $\varepsilon = 0.01$.
+\keywords{Sign Language Recognition \and MediaPipe Hands \and MobileNetV2 \and Random Forest \and Explainable AI \and LangGraph \and Assistive Computing.}
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_system_architecture}
+\input{sections/04_methodology_vision_xai}
+\input{sections/05_agentic_mlops_security}
+\input{sections/06_experimental_results}
+\input{sections/07_conclusion_future_work}
+\appendix
+\input{sections/08_appendix_code}
+
+\ifsprinllncs
+  \bibliographystyle{splncs04}
+\else
+  \bibliographystyle{IEEEtran}
+\fi
+\bibliography{references}
+
+\end{document}

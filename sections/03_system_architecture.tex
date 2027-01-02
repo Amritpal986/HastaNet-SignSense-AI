@@ -1,0 +1,60 @@
+\section{System Architecture}
+\label{sec:architecture}
+HastaNet follows a five-layer modular web architecture served by Flask and Gunicorn in Python~3.9 and backed by persisted local model artifacts (\texttt{.h5}, \texttt{.pt}, \texttt{.json}) plus browser-side MediaPipe JavaScript inference. Fig.~\ref{fig:arch} illustrates the end-to-end data flow from visual capture to campus output, MLOps logging, and Overleaf publishing.
+
+\begin{figure*}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.85cm and 0.9cm,
+    box/.style={rectangle, rounded corners=4pt, draw=black!75, thick, fill=blue!6, text width=3.1cm, align=center, minimum height=1.05cm, font=\footnotesize},
+    core/.style={rectangle, rounded corners=4pt, draw=teal!80!black, thick, fill=teal!8, text width=3.2cm, align=center, minimum height=1.05cm, font=\footnotesize},
+    sec/.style={rectangle, rounded corners=4pt, draw=purple!75!black, thick, fill=purple!7, text width=3.1cm, align=center, minimum height=1.0cm, font=\footnotesize},
+    arr/.style={->, >=stealth, thick, draw=black!75}
+]
+\node[box] (cap) {\textbf{1. Capture \& Hand-First ROI}\\Webcam + Touch Pad\\MediaPipe 21 Keypoints};
+\node[core, right=of cap] (tri) {\textbf{2. Tri-Model Inference}\\TF MobileNetV2 ($4\times$ TTA)\\PyTorch SignTinyResCNN\\Dual Random Forests};
+\node[core, right=of tri] (xai) {\textbf{3. XAI \& Uncertainty}\\Grad-CAM Heatmap\\2D PCA + Cosine KNN\\Shannon Entropy Gate};
+\node[box, right=of xai] (ag) {\textbf{4. Agentic \& NLU Hub}\\LangGraph StateGraph\\LangChain Trilingual\\n8n Webhook Bridge};
+
+\node[sec, below=0.95cm of cap] (desk) {\textbf{CU Campus 4-Screen UI}\\Sign-to-Text (EN/HI/PA)\\Tap-to-Talk, Staff Reply\\``Wrong Sign?'' Retrain};
+\node[sec, below=0.95cm of tri] (place) {\textbf{CU Placement Cell}\\ATS Resume Matcher\\CGPA/Backlog Gate\\DCPD Batch Shortlister};
+\node[sec, below=0.95cm of xai] (mlops) {\textbf{MLOps \& Cyber Guard}\\$p_{50}/p_{95}$ Latency + Drift\\SHA-256 + Regex WAF\\PyTorch FGSM Defense};
+\node[sec, below=0.95cm of ag] (acad) {\textbf{Academic \& Overleaf}\\Turnitin Similarity + AI\\Academic Paraphraser\\IEEE/Springer/Report TEX};
+
+\draw[arr] (cap) -- (tri);
+\draw[arr] (tri) -- (xai);
+\draw[arr] (xai) -- (ag);
+\draw[arr] (tri.south) -- ++(0,-0.4) -| (desk.north);
+\draw[arr] (ag.south) -- ++(0,-0.4) -| (place.north);
+\draw[arr] (xai.south) -- (mlops.north);
+\draw[arr] (ag.south) -- (acad.north);
+\end{tikzpicture}
+\caption{Five-layer modular architecture of HastaNet unifying hand-first vision, tri-model consensus, explainable diagnostics, agentic automation, cybersecurity, campus accessibility, placement matching, and Overleaf LaTeX generation.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Backend Modules and REST API Contracts}
+Each functional domain is isolated in a dedicated Python service class orchestrated by \texttt{UI\_Sign\_project/app.py} (also mirrored inside \texttt{code/} in this Overleaf repository). Table~\ref{tab:api_routes} summarizes the core backend modules and HTTP endpoints.
+
+\begin{table}[htbp]
+\caption{HastaNet Backend Modules and REST API Endpoints}
+\label{tab:api_routes}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Module File} & \textbf{Primary Endpoint(s)} & \textbf{Responsibility} \\
+\midrule
+\texttt{ml\_engine.py} & \texttt{/predict}, \texttt{/evaluate}, \texttt{/retrain} & MobileNetV2, TTA, Grad-CAM, PCA \\
+\texttt{pytorch\_engine.py} & \texttt{/pytorch/train}, \texttt{/cyber/adversarial-test} & \texttt{SignTinyResCNN}, FGSM test \\
+\texttt{hastanet\_engine.py} & \texttt{/hastanet/landmarks/predict}, \texttt{/feedback} & Dual RF, 15 cards, consent loop \\
+\texttt{agentic\_graph.py} & \texttt{/agent/run}, \texttt{/genai/enhance} & LangGraph router, LangChain LCEL \\
+\texttt{nlu\_engine.py} & \texttt{/nlu/analyze} & TF-IDF intent, POS, NER, sentiment \\
+\texttt{mlops\_engine.py} & \texttt{/mlops/status} & Registry, $p_{50}/p_{95}$, RGB drift \\
+\texttt{cyber\_engine.py} & \texttt{/cyber/scan-prompt}, \texttt{/cyber/status} & SHA-256 hashes, WAF, rate limit \\
+\texttt{n8n\_bridge.py} & \texttt{/n8n/trigger}, \texttt{/n8n/workflow.json} & Webhook dispatch \& JSON export \\
+\texttt{academic\_engine.py} & \texttt{/academic/check}, \texttt{/academic/remove} & Turnitin check \& paraphraser \\
+\texttt{placement\_engine.py} & \texttt{/placement/analyze}, \texttt{/shortlist} & CU ATS, mock interview, DCPD \\
+\texttt{overleaf\_engine.py} & \texttt{/overleaf/templates}, \texttt{/download/<t>} & Modular LaTeX \& Overleaf ZIP \\
+\bottomrule
+\end{tabular}
+\end{table}

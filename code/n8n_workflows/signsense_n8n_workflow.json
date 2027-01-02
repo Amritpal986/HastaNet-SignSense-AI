@@ -1,0 +1,76 @@
+{
+  "name": "SignSense AI — Sign Language to Agentic Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "signsense",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "SignSense Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst polished = body.polished_text || (body.tokens || []).join(' ');\nconst intent = body.intent || 'Statement';\nconst confidence = Math.round((body.confidence || 0) * 100);\n\nreturn [{\n  json: {\n    message: polished,\n    intent,\n    confidence_pct: confidence,\n    tone: body.tone || 'Conversational',\n    translation: body.translation || '',\n    priority: intent === 'Emergency/Help' ? 'HIGH' : 'NORMAL',\n    timestamp: body.timestamp || new Date().toISOString()\n  }\n}];"
+      },
+      "id": "code-enrich",
+      "name": "Enrich Sign Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.priority }}",
+              "value2": "HIGH"
+            }
+          ]
+        }
+      },
+      "id": "if-priority",
+      "name": "Route High Priority",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'dispatched', priority: $json.priority, message: $json.message, intent: $json.intent } }}",
+        "options": {}
+      },
+      "id": "respond-webhook",
+      "name": "Respond to SignSense",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "SignSense Webhook": {
+      "main": [[{ "node": "Enrich Sign Payload", "type": "main", "index": 0 }]]
+    },
+    "Enrich Sign Payload": {
+      "main": [[{ "node": "Route High Priority", "type": "main", "index": 0 }]]
+    },
+    "Route High Priority": {
+      "main": [
+        [{ "node": "Respond to SignSense", "type": "main", "index": 0 }],
+        [{ "node": "Respond to SignSense", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
+

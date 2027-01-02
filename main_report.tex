@@ -1,0 +1,99 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{teal!60!black}\itshape,
+  stringstyle=\color{purple!70!black}
+}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\LARGE\textbf{Chandigarh University, Gharuan, Mohali, Punjab, India}\par}
+    \vspace{0.3cm}
+    {\large Department of Computer Science and Engineering\par}
+    \vspace{1.2cm}
+    {\Large\textbf{A PROJECT REPORT ON}\par}
+    \vspace{0.6cm}
+    {\huge\textbf{HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence}\par}
+    \vspace{1.2cm}
+    {\normalsize Submitted in partial fulfillment of the requirements for the award of the degree of\par}
+    \vspace{0.2cm}
+    {\large\textbf{Bachelor of Engineering in Computer Science \& Engineering}\par}
+    \vspace{1.2cm}
+    {\large Submitted by: \textbf{Amritpal Kaur Dhillon}\par}
+    {\normalsize Affiliation / UID: Chandigarh University, Mohali \\ Email: amritpal@cumail.in\par}
+    \vspace{0.8cm}
+    {\normalsize Under the Guidance of: \textbf{Department Faculty Mentor}\par}
+    \vfill
+    {\small Source Repository: \url{https://github.com/Amritpal986/HastaNet-SignSense-AI}\par}
+\end{titlepage}
+
+\chapter*{Candidate's Declaration}
+I hereby declare that the project work entitled \textit{``HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence''} submitted to Chandigarh University, Gharuan, Mohali, Punjab, India is an authentic record of my original implementation carried out under the supervision of Department Faculty Mentor. All experimental metrics reported herein were measured directly against the deployed codebase.
+\par\vspace{1.0cm}
+\noindent\textbf{Amritpal Kaur Dhillon} \hfill Chandigarh University, Mohali
+
+\chapter*{Certificate}
+This is to certify that the project report entitled \textit{``HastaNet: A Hand-First Tri-Model Deep Learning and Agentic AI Platform for Inclusive Campus Sign Language Intelligence''} is a bona fide work carried out by \textbf{Amritpal Kaur Dhillon} at Department of Computer Science and Engineering, Chandigarh University, Gharuan, Mohali, Punjab, India.
+\par\vspace{1.0cm}
+\noindent\textbf{Department Faculty Mentor} \hfill Head of Department
+
+\chapter*{Acknowledgement}
+I express sincere gratitude to my supervisor \textbf{Department Faculty Mentor}, faculty mentors at Department of Computer Science and Engineering, and the Department of Career Planning and Development (DCPD) and accessibility community at Chandigarh University, Gharuan, Mohali, whose insights guided the campus desk, placement cell, and academic integrity modules of HastaNet.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+
+\begin{abstract}
+Campus service counters such as admissions desks, central libraries, medical dispensaries, and placement cells frequently experience communication delays when desk personnel are unfamiliar with sign language. Moreover, naive full-frame convolutional classifiers trained on webcam crops often attend to facial regions or background clutter rather than active finger articulation. This work presents HastaNet (SignSense AI), a browser-accessible assistive platform developed for Chandigarh University, Mohali. HastaNet pairs hand-first 21-keypoint MediaPipe hand localization with a tri-model ensemble combining TensorFlow MobileNetV2 (2,340,293 parameters), a lightweight PyTorch residual convolutional network SignTinyResCNN (154,909 parameters), and dual scikit-learn Random Forests (120-tree 112-D spatial-edge image descriptors and 100-tree 63-D wrist-normalized landmarks). For transparent deployment, the platform integrates Grad-CAM spatial attention maps, normalized Shannon entropy gating, 2D PCA cosine nearest-neighbor inspection, a stateful LangGraph and LangChain orchestration hub, trilingual English/Hindi/Punjabi workflows across four campus desk screens, MLOps drift tracking, SHA-256 supply-chain verification, FGSM adversarial testing, a Placement ATS assistant, and Turnitin/Overleaf publishing tools. Evaluated on our 133-image 5-class prototype dataset (\textit{are}, \textit{hello}, \textit{how}, \textit{world}, \textit{you}), MobileNetV2 achieves 100.0\% batch accuracy (99.96\% mean confidence, 42.70\% cumulative 2D PCA variance), while PyTorch infers in $\sim$1.2\,ms and FGSM stress tests confirm robustness up to $\varepsilon = 0.01$.
+\end{abstract}
+
+\chapter{Problem Context and Research Motivation}
+\input{sections/01_introduction}
+
+\chapter{Literature Survey}
+\input{sections/02_literature_review}
+
+\chapter{System Architecture and API Engineering}
+\input{sections/03_system_architecture}
+
+\chapter{Hand-First Vision, Tri-Model Ensemble, and Explainability}
+\input{sections/04_methodology_vision_xai}
+
+\chapter{Agentic AI, MLOps, Cybersecurity, Placement, and Overleaf Publishing}
+\input{sections/05_agentic_mlops_security}
+
+\chapter{Experimental Evaluation and Results}
+\input{sections/06_experimental_results}
+
+\chapter{Conclusion and Campus Deployment Roadmap}
+\input{sections/07_conclusion_future_work}
+
+\appendix
+\chapter{Synchronized Full-Project Source Code}
+\input{sections/08_appendix_code}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

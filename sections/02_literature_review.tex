@@ -1,0 +1,26 @@
+\section{Related Work and Literature Survey}
+\label{sec:related}
+Automated sign language recognition spans appearance-based deep neural networks, skeleton-based geometric pipelines, explainable computer vision, and conversational agentic orchestration~\cite{rastgoo2021sign,bragg2017sign}.
+
+\subsection{Appearance-Based vs.\ Hand-Landmark Recognition}
+Deep convolutional backbones such as MobileNetV2~\cite{sandler2018mobilenetv2} achieve favorable parameter-to-accuracy efficiency using inverted residual blocks and linear bottlenecks, making them well-suited to CPU/edge web inference via TensorFlow~\cite{abadi2016tensorflow}. Residual skip connections introduced by He et al.~\cite{he2016deep} stabilize training in compact custom CNNs built in PyTorch~\cite{paszke2019pytorch}. However, pure RGB frame classifiers remain sensitive to lighting and background clutter unless constrained to the signer's hands~\cite{koller2015continuous}. Google's MediaPipe Hands framework~\cite{zhang2020mediapipe,lugaresi2019mediapipe} addresses this by combining a palm detector with a 21-keypoint 3D hand-landmark regression model at real-time browser frame rates, permitting lightweight Random Forest ensembles~\cite{breiman2001random} to classify translation- and scale-invariant joint configurations rapidly~\cite{pedregosa2011scikit}.
+
+\subsection{Explainability, Agentic AI, Security, and Academic Tools}
+Grad-CAM~\cite{selvaraju2017gradcam} reveals spatial bias by weighting final convolutional activation maps via class-specific output gradients, directly exposing facial leakage when full webcam images are classified. Beyond raw vision tokens, modern LLM orchestration patterns such as ReAct~\cite{yao2023react} and stateful directed graphs (LangGraph) enable conditional routing between uncertainty disambiguation and semantic sentence synthesis. Meanwhile, Goodfellow et al.~\cite{goodfellow2015explaining} demonstrated via FGSM that bounded $L_\infty$ input perturbations can cause confident misclassifications, motivating built-in adversarial monitors. Finally, zero-shot statistical detectors such as DetectGPT~\cite{mitchell2023detectgpt} highlight how lexical regularity and sentence-length burstiness distinguish synthetic machine prose from varied academic writing. Table~\ref{tab:lit_matrix} contrasts prior approaches with HastaNet's unified design.
+
+\begin{table*}[htbp]
+\caption{Comparison of Existing Approaches Against the Proposed HastaNet Platform}
+\label{tab:lit_matrix}
+\centering
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Study / System} & \textbf{Perception Modality} & \textbf{Classifier Family} & \textbf{XAI / Safety} & \textbf{Agentic \& NLU} & \textbf{Campus / Academic Scope} \\
+\midrule
+MobileNetV2~\cite{sandler2018mobilenetv2} & Full RGB frame & Single CNN & Optional offline CAM & None & Generic classification \\
+MediaPipe Hands~\cite{zhang2020mediapipe} & 21 3D hand landmarks & Coordinate regressor & Landmark overlay & None & Raw tracking primitive \\
+Classical RF Sign~\cite{breiman2001random} & Hand-crafted vectors & Random Forest & Feature importance & None & Static isolated gestures \\
+FGSM Analysis~\cite{goodfellow2015explaining} & Clean vs.\ $L_\infty$ input & Deep CNN & Gradient attack check & None & Security benchmark only \\
+\textbf{HastaNet (Proposed)} & \textbf{Hand-first ROI + 21 pts + Touch} & \textbf{TF + PyTorch + Dual RF} & \textbf{Grad-CAM, PCA, FGSM, SHA-256} & \textbf{LangGraph + NLU + n8n} & \textbf{Trilingual Desk, Placement, Overleaf} \\
+\bottomrule
+\end{tabular}
+\end{table*}

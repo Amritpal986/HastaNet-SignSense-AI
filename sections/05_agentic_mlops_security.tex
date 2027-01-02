@@ -1,0 +1,25 @@
+\section{Agentic Orchestration, MLOps, Security, Placement, and Academic Modules}
+\label{sec:agentic}
+
+\subsection{Stateful LangGraph Router, NLU, and n8n Bridge}
+Individual stabilized signs are aggregated into a sentence token buffer and routed through a LangGraph \texttt{StateGraph} persisted with \texttt{MemorySaver} checkpoints. After an \texttt{nlu\_preprocess} node extracts TF-IDF cosine intent probabilities across campus and conversational intents, rule-based POS/bigram tags, and sentiment polarity, a conditional edge inspects mean sign confidence $\bar{c}$:
+\begin{itemize}
+    \item If $\bar{c} < 0.72$, control branches to a \texttt{disambiguate\_agent} node that identifies visually confusable sign pairs and guides lighting or hand-framing adjustments.
+    \item Otherwise, control enters a \texttt{langchain\_agent} node invoking LangChain LCEL chains (supporting Gemini/OpenAI API keys when configured or deterministic offline synthesis templates) to rewrite glosses into polite, academic, or casual prose and generate trilingual English, Hindi, and Punjabi responses plus reverse Text-to-Sign instructions.
+\end{itemize}
+An n8n webhook bridge logs trigger payloads with HMAC/JSON schemas and exports an importable workflow definition (\texttt{signsense\_n8n\_workflow.json}).
+
+\subsection{MLOps Telemetry and Cybersecurity Hardening}
+Every prediction updates rolling $p_{50}$ and $p_{95}$ latency percentiles, class distribution counters, and mean RGB intensity z-score drift relative to dataset channel baselines ($\mu_{\text{ref}}, \sigma_{\text{ref}}$) persisted in \texttt{mlops\_registry.json}. Simultaneously, \texttt{CyberSecurityEngine} enforces three active safeguards:
+\begin{enumerate}
+    \item \textbf{Artifact Supply-Chain Integrity:} Computes SHA-256 digests on \texttt{sign\_language\_model\_1.h5}, \texttt{labels\_1.json}, \texttt{sign\_pytorch\_cnn.pt}, and the n8n workflow JSON to flag unauthorized tampering.
+    \item \textbf{Prompt Injection \& XSS Firewall + Rate Limiter:} Scans inbound text against curated regex signatures for instruction overrides, prompt exfiltration, XSS scripts, SQL injection, and shell subcommands under a 180 req/min burst ceiling.
+    \item \textbf{FGSM Adversarial Robustness Monitor:} Computes single-step white-box perturbations on \texttt{SignTinyResCNN}~\cite{goodfellow2015explaining}:
+    \begin{equation}
+    \mathbf{x}_{\text{adv}} = \operatorname{clip}\!\left(\mathbf{x} + \varepsilon \cdot \operatorname{sign}\!\left(\nabla_{\mathbf{x}} \mathcal{L}_{\text{CE}}(f_\theta(\mathbf{x}), \hat{y})\right),\; 0,\; 1\right),
+    \end{equation}
+    exposing both the perturbed image and an $8\times$-amplified $\left|\mathbf{x}_{\text{adv}} - \mathbf{x}\right|$ difference map alongside high-frequency Laplacian noise energy scoring.
+\end{enumerate}
+
+\subsection{CU Mohali Placement Cell and Academic Overleaf Publisher}
+To broaden impact across campus staff and students, HastaNet integrates a \textbf{Placement & Inclusive Career Cell} module (\texttt{placement\_engine.py}) that evaluates student resumes against CU recruitment drives (TCS Ninja, Infosys SP, Deloitte Analyst, Chandigarh Tech Startups) using CGPA/backlog eligibility gates, JD keyword overlap, inclusive mock-interview rubric scoring, and DCPD batch CSV/JSON shortlisting. Complementary to this, \texttt{academic\_engine.py} and \texttt{overleaf\_engine.py} compute Turnitin-style TF-IDF cosine and 5-gram shingle similarity against an academic reference corpus alongside sentence-length burstiness and AI-clich\'e density~\cite{mitchell2023detectgpt}, provide a double-comma-sanitized academic paraphraser, and bundle synchronized multi-file IEEE, Springer LNCS, Synopsis, and Project Report packages directly for Overleaf.
